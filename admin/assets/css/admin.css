@@ -11,11 +11,21 @@
   --accent-soft: #fbefeb;
   --green: #378168;
   --sidebar-width: 252px;
+  --font-page-title: 24px;
+  --font-section-heading: 20px;
+  --font-card-heading: 18px;
+  --font-body-text: 16px;
+  --font-table-text: 14px;
+  --font-table-header: 14px;
+  --font-form-input: 16px;
+  --font-form-label: 14px;
+  --font-button-text: 15px;
+  --font-helper-text: 13px;
   font-family: "DM Sans", sans-serif;
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; background: var(--canvas); color: var(--ink); font-size: 13px; -webkit-font-smoothing: antialiased; }
+body { margin: 0; min-width: 320px; background: var(--canvas); color: var(--ink); font-size: var(--font-body-text); -webkit-font-smoothing: antialiased; }
 button, input { font: inherit; }
 button { color: inherit; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #dca390; outline-offset: 2px; }
@@ -112,7 +122,7 @@ h1, h2 { font-family: Manrope, "DM Sans", sans-serif; }
 .date-popover { top: auto; right: 0; bottom: -112px; width: 140px; padding: 5px; }
 .date-popover button { display: block; width: 100%; padding: 8px 9px; border: 0; border-radius: 5px; background: transparent; color: #656267; cursor: pointer; font-size: 10px; text-align: left; }
 .date-popover button:hover { background: #f8f6f4; color: var(--accent-dark); }
-.sample-notice { display: flex; align-items: center; gap: 9px; min-height: 38px; margin-bottom: 16px; padding: 8px 11px; border: 1px solid #f0e6de; border-radius: 7px; background: #fdf9f6; color: #80766f; font-size: 10px; line-height: 1.5; }
+.sample-notice { display: flex; align-items: center; gap: 9px; min-height: 38px; margin-bottom: 16px; padding: 8px 11px; border: 1px solid #f0e6de; border-radius: 7px; background: #fdf9f6; color: #80766f; font-size: var(--font-helper-text); line-height: 1.5; }
 .sample-notice > svg { width: 15px; height: 15px; flex: 0 0 15px; color: var(--accent); }
 .sample-notice strong { color: #765e53; font-weight: 700; }
 .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
@@ -404,7 +414,7 @@ body.sidebar-collapsed .collapse-button svg { transform: rotate(180deg); }
   .date-range-button { height: 32px; gap: 6px; padding: 0 7px; font-size: 9px; }
   .date-range-button > svg:first-child { width: 12px; }
   .date-range-button .date-chevron { width: 10px; }
-  .sample-notice { align-items: flex-start; font-size: 9px; }
+  .sample-notice { align-items: flex-start; font-size: var(--font-helper-text); }
   .summary-grid { gap: 9px; }
   .summary-card { min-height: 116px; padding: 12px 11px; }
   .summary-label { font-size: 9px; }
@@ -482,3 +492,30 @@ body.sidebar-collapsed .collapse-button svg { transform: rotate(180deg); }
   .details-item { padding: 8px; }
   .details-product-heading h3 { font-size: 12px; }
 }
+
+/* Shared typography scale for Dashboard and Products */
+.nav-link, .collapse-button, .global-search input, .breadcrumb { font-size: var(--font-form-label); }
+.global-search:focus-within input { font-size: var(--font-form-input); }
+.nav-caption, .brand-copy small, .help-card p, .profile-copy small, .popover-heading > span,
+.notification-item small, .profile-menu-heading small, .popover-foot { font-size: var(--font-helper-text); }
+.dashboard-main, .products-main { font-size: var(--font-body-text); }
+.dashboard-main h1, .products-main h1 { font-size: var(--font-page-title); }
+.dashboard-main h2, .products-main h2 { font-size: var(--font-section-heading); }
+.products-main .product-modal-header h2 { font-size: var(--font-card-heading); }
+.dashboard-main h3, .products-main h3 { font-size: var(--font-card-heading); }
+.dashboard-main p, .products-main p { font-size: var(--font-body-text); }
+.dashboard-main small, .products-main small, .dashboard-main .field-hint, .products-main .field-hint,
+.dashboard-main .dashboard-footer, .products-main .product-table-footer, .products-main .products-footer,
+.products-main .product-result-label, .dashboard-main .summary-foot, .dashboard-main .eyebrow { font-size: var(--font-helper-text); }
+.dashboard-main .summary-label, .products-main .summary-label,
+.dashboard-main .product-info strong, .dashboard-main .product-revenue { font-size: var(--font-body-text); }
+.dashboard-main table th, .dashboard-main table th *, .products-main table th, .products-main table th * { font-size: var(--font-table-header); }
+.dashboard-main table td, .dashboard-main table td *, .products-main table td, .products-main table td * { font-size: var(--font-table-text); }
+.dashboard-main label, .products-main label, .products-main legend, .products-main .form-field-label { font-size: var(--font-form-label); }
+.dashboard-main input:not([type="checkbox"]):not([type="radio"]), .dashboard-main select, .dashboard-main textarea,
+.products-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), .products-main select, .products-main textarea { font-size: var(--font-form-input); }
+.dashboard-main button, .products-main button, .products-main .primary-button, .products-main .secondary-button { font-size: var(--font-button-text); }
+.products-main .pagination-button { font-size: var(--font-button-text); }
+.dashboard-main .sample-tag, .dashboard-main .trend, .dashboard-main .chart-summary-caption,
+.dashboard-main .chart-change, .dashboard-main .table-footer, .dashboard-main .pagination-note { font-size: var(--font-helper-text); }
+.dashboard-main .text-action { font-size: var(--font-button-text); }
