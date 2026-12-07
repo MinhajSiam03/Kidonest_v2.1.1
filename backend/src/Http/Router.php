@@ -12,6 +12,21 @@ final class Router
         $this->routes[$path]['GET'] = $handler;
     }
 
+    public function post(string $path, callable $handler): void
+    {
+        $this->routes[$path]['POST'] = $handler;
+    }
+
+    public function patch(string $path, callable $handler): void
+    {
+        $this->routes[$path]['PATCH'] = $handler;
+    }
+
+    public function delete(string $path, callable $handler): void
+    {
+        $this->routes[$path]['DELETE'] = $handler;
+    }
+
     public function dispatch(string $method, string $path): void
     {
         $method = strtoupper($method);

@@ -25,21 +25,12 @@
   const formFeedback = document.getElementById("formFeedback");
   const toastRegion = document.getElementById("toastRegion");
   const pageSize = 5;
-
-  const products = [
-    { id: "sample-101", name: "Everyday Explorer Tee", sku: "KN-BOY-104", category: "Boys", regularPrice: 24, salePrice: null, stock: 34, status: "Active", created: "2026-11-28", shortDescription: "A soft cotton tee for little adventures.", description: "Made from breathable cotton jersey with a relaxed fit and gentle seams for all-day play. Machine wash cold.", images: ["../assets/kids-boys.jpg"], featured: true },
-    { id: "sample-102", name: "Sunny Days Cotton Dress", sku: "KN-GIR-208", category: "Girls", regularPrice: 36, salePrice: 31, stock: 18, status: "Active", created: "2026-11-25", shortDescription: "Lightweight, twirl-ready cotton for sunny days.", description: "A lightweight woven cotton dress with soft gathers and an easy button closure. Designed for everyday comfort.", images: ["../assets/kids-girls.jpg"], featured: true },
-    { id: "sample-103", name: "Cloud-Knit Baby Romper", sku: "KN-BAB-031", category: "Baby", regularPrice: 29, salePrice: null, stock: 6, status: "Active", created: "2026-11-22", shortDescription: "A gentle knit one-piece for tiny explorers.", description: "Our fictional cloud-knit romper has a soft-touch finish, easy snap fastenings, and comfy stretch for little ones.", images: ["../assets/kids-little.jpg"], featured: false },
-    { id: "sample-104", name: "Star Print Play Set", sku: "KN-NEW-317", category: "New In", regularPrice: 42, salePrice: null, stock: 27, status: "Draft", created: "2026-11-19", shortDescription: "A two-piece play set with a cheerful star print.", description: "A new sample arrival featuring a relaxed tee and pull-on shorts in a soft cotton blend.", images: ["../assets/kids-play.jpg"], featured: false },
-    { id: "sample-105", name: "Little Trail Joggers", sku: "KN-BOY-119", category: "Boys", regularPrice: 32, salePrice: null, stock: 0, status: "Active", created: "2026-11-16", shortDescription: "Easy pull-on joggers made for busy days.", description: "Stretch-waist joggers with roomy pockets and a soft brushed interior. A fictional sample product.", images: ["../assets/kids-boys.jpg"], featured: false },
-    { id: "sample-106", name: "Petal Pocket Tunic", sku: "KN-GIR-226", category: "Girls", regularPrice: 34, salePrice: null, stock: 41, status: "Active", created: "2026-11-12", shortDescription: "A playful tunic with a tiny floral pocket.", description: "Soft jersey fabric and an easy swing shape make this sample tunic a comfy wardrobe favorite.", images: ["../assets/kids-girls.jpg"], featured: false },
-    { id: "sample-107", name: "Soft Start Muslin Wraps", sku: "KN-BAB-046", category: "Baby", regularPrice: 26, salePrice: 22, stock: 8, status: "Active", created: "2026-11-09", shortDescription: "A set of breathable muslin wraps for newborn days.", description: "Three lightweight, fictional sample muslin wraps with a soft washed finish. Gentle care recommended.", images: ["../assets/kids-little.jpg"], featured: false },
-    { id: "sample-108", name: "Weekend Play Overalls", sku: "KN-NEW-329", category: "New In", regularPrice: 48, salePrice: null, stock: 13, status: "Draft", created: "2026-11-05", shortDescription: "Comfy cotton overalls ready for weekend play.", description: "A new sample style with adjustable shoulder straps, roomy pockets, and easy side fastenings.", images: ["../assets/kids-play.jpg"], featured: true },
-    { id: "sample-109", name: "Tiny Meadow Leggings", sku: "KN-GIR-241", category: "Girls", regularPrice: 21, salePrice: null, stock: 56, status: "Archived", created: "2026-10-29", shortDescription: "Stretchy everyday leggings in a meadow print.", description: "A retired sample style made from soft stretch jersey with a comfortable pull-on waistband.", images: ["../assets/kids-girls.jpg"], featured: false },
-    { id: "sample-110", name: "First Steps Ribbed Bodysuit", sku: "KN-BAB-057", category: "Baby", regularPrice: 19, salePrice: null, stock: 22, status: "Active", created: "2026-10-23", shortDescription: "A simple ribbed bodysuit for little firsts.", description: "Soft ribbed cotton with envelope shoulders and easy snap closures. Fictional catalogue sample.", images: ["../assets/kids-little.jpg"], featured: false },
-    { id: "sample-111", name: "Fresh Start Hoodie", sku: "KN-NEW-344", category: "New In", regularPrice: 45, salePrice: null, stock: 3, status: "Draft", created: "2026-10-16", shortDescription: "A soft layer for cooler morning adventures.", description: "A new sample hoodie with a cozy interior, easy fit, and a front pocket for small treasures.", images: ["../assets/kids-play.jpg"], featured: false },
-    { id: "sample-112", name: "Pocketful of Sunshine Shorts", sku: "KN-BOY-138", category: "Boys", regularPrice: 25, salePrice: 20, stock: 29, status: "Active", created: "2026-10-08", shortDescription: "Light cotton shorts with plenty of room to move.", description: "An easy pull-on short with a soft waistband and two practical pockets. Fictional sample item.", images: ["../assets/kids-boys.jpg"], featured: false }
-  ];
+  const products = [];
+  let summary = { total: 0, published: 0, draft: 0, lowStock: 0 };
+  let totalProducts = 0;
+  let totalPages = 1;
+  let requestSequence = 0;
+  let searchTimer = 0;
 
   let currentPage = 1;
   let currentEditId = null;
@@ -95,57 +86,17 @@
     mobileMenuToggle.setAttribute("aria-label", "Open navigation menu");
   };
 
-  const getStockState = (stock) => {
-    if (stock === 0) return "out-of-stock";
-    if (stock <= 10) return "low-stock";
-    return "in-stock";
-  };
-
   const updateSummary = () => {
-    document.getElementById("totalProductsValue").textContent = String(products.length);
-    document.getElementById("activeProductsValue").textContent = String(products.filter((product) => product.status === "Active").length);
-    document.getElementById("draftProductsValue").textContent = String(products.filter((product) => product.status === "Draft").length);
-    document.getElementById("lowStockProductsValue").textContent = String(products.filter((product) => product.stock > 0 && product.stock <= 10).length);
+    document.getElementById("totalProductsValue").textContent = String(summary.total);
+    document.getElementById("activeProductsValue").textContent = String(summary.published);
+    document.getElementById("draftProductsValue").textContent = String(summary.draft);
+    document.getElementById("lowStockProductsValue").textContent = String(summary.lowStock);
   };
 
-  const getFilteredProducts = () => {
-    const query = productSearch.value.trim().toLowerCase();
-    const category = categoryFilter.value;
-    const status = statusFilter.value;
-    const stockState = stockFilter.value;
-    const filtered = products.filter((product) => {
-      const matchesQuery = !query || product.name.toLowerCase().includes(query) || product.sku.toLowerCase().includes(query);
-      const matchesCategory = !category || product.category === category;
-      const matchesStatus = !status || product.status === status;
-      const matchesStock = !stockState || getStockState(product.stock) === stockState;
-      return matchesQuery && matchesCategory && matchesStatus && matchesStock;
-    });
-
-    productSearchWrap.addEventListener("click", (event) => {
-      if (window.matchMedia("(max-width: 600px)").matches && !productSearchWrap.classList.contains("search-expanded")) {
-        event.preventDefault();
-        productSearchWrap.classList.add("search-expanded");
-        productSearch.focus();
-      }
-    });
-    productSearch.addEventListener("blur", () => {
-      if (!productSearch.value.trim()) productSearchWrap.classList.remove("search-expanded");
-    });
-
-    const sorters = {
-      "created-desc": (a, b) => b.created.localeCompare(a.created),
-      "name-asc": (a, b) => a.name.localeCompare(b.name),
-      "name-desc": (a, b) => b.name.localeCompare(a.name),
-      "price-asc": (a, b) => (a.salePrice ?? a.regularPrice) - (b.salePrice ?? b.regularPrice),
-      "price-desc": (a, b) => (b.salePrice ?? b.regularPrice) - (a.salePrice ?? a.regularPrice),
-      "stock-asc": (a, b) => a.stock - b.stock,
-      "stock-desc": (a, b) => b.stock - a.stock
-    };
-    filtered.sort(sorters[sortProducts.value] || sorters["created-desc"]);
-    return filtered;
-  };
-
-  const formatPrice = (value) => `$${Number(value).toFixed(2)}`;
+  const formatPrice = (value) => `৳${new Intl.NumberFormat("en-BD", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(Number(value))}`;
 
   const formatDate = (dateString) => new Date(`${dateString}T00:00:00`).toLocaleDateString("en-US", {
     month: "short",
@@ -166,6 +117,7 @@
     if (product.images.length) {
       const image = makeElement("img", "table-product-image");
       image.src = product.images[0];
+      image.crossOrigin = "use-credentials";
       image.alt = "";
       image.loading = "lazy";
       image.addEventListener("error", () => {
@@ -196,13 +148,13 @@
     else if (product.stock <= 10) stockCell.append(makeElement("small", "product-stock-note", "Low stock"));
 
     const statusCell = makeElement("td");
-    const statusSelect = makeElement("select", `product-status-select status-${product.status.toLowerCase()}`);
+    const statusSelect = makeElement("select", `product-status-select status-${product.status}`);
     statusSelect.id = `product-status-${product.id}`;
     statusSelect.name = `productStatus-${product.id}`;
     statusSelect.dataset.statusProductId = product.id;
     statusSelect.setAttribute("aria-label", `Change status for ${product.name}`);
-    ["Active", "Draft", "Archived"].forEach((status) => {
-      const option = makeElement("option", "", status);
+    [["published", "Published"], ["draft", "Draft"]].forEach(([status, label]) => {
+      const option = makeElement("option", "", label);
       option.value = status;
       option.selected = product.status === status;
       statusSelect.append(option);
@@ -222,7 +174,7 @@
     return row;
   };
 
-  const renderPagination = (totalItems, totalPages) => {
+  const renderPagination = (totalItems, pages) => {
     productPagination.replaceChildren();
     const previous = makeElement("button", "pagination-button");
     previous.type = "button";
@@ -233,19 +185,19 @@
     previous.addEventListener("click", () => {
       if (currentPage > 1) {
         currentPage -= 1;
-        render();
+        loadProducts();
       }
     });
     productPagination.append(previous);
 
-    for (let page = 1; page <= totalPages; page += 1) {
+    for (let page = 1; page <= pages; page += 1) {
       const pageButton = makeElement("button", "pagination-button", String(page));
       pageButton.type = "button";
       pageButton.setAttribute("aria-label", `Page ${page}`);
       if (page === currentPage) pageButton.setAttribute("aria-current", "page");
       pageButton.addEventListener("click", () => {
         currentPage = page;
-        render();
+        loadProducts();
       });
       productPagination.append(pageButton);
     }
@@ -253,13 +205,13 @@
     const next = makeElement("button", "pagination-button");
     next.type = "button";
     next.setAttribute("aria-label", "Next page");
-    next.disabled = currentPage >= totalPages;
+    next.disabled = currentPage >= pages;
     next.append(makeElement("i"));
     next.firstElementChild.setAttribute("data-lucide", "chevron-right");
     next.addEventListener("click", () => {
-      if (currentPage < totalPages) {
+      if (currentPage < pages) {
         currentPage += 1;
-        render();
+        loadProducts();
       }
     });
     productPagination.append(next);
@@ -274,15 +226,9 @@
 
   const render = () => {
     updateSummary();
-    const filtered = getFilteredProducts();
-    const totalPages = Math.ceil(filtered.length / pageSize);
-    currentPage = totalPages ? Math.min(currentPage, totalPages) : 1;
-    const start = (currentPage - 1) * pageSize;
-    const pageProducts = filtered.slice(start, start + pageSize);
-
-    document.getElementById("productResultCount").textContent = String(filtered.length);
+    document.getElementById("productResultCount").textContent = String(totalProducts);
     productTableBody.replaceChildren();
-    if (filtered.length === 0) {
+    if (products.length === 0) {
       const row = makeElement("tr");
       const cell = makeElement("td");
       cell.colSpan = 8;
@@ -291,7 +237,7 @@
       const iconElement = makeElement("i");
       iconElement.setAttribute("data-lucide", "search-x");
       icon.append(iconElement);
-      empty.append(icon, makeElement("strong", "", "No products match your search"), makeElement("p", "", "Try changing the filters or searching for a different product."));
+      empty.append(icon, makeElement("strong", "", "No products found"), makeElement("p", "", "Add a product or adjust your search and filters."));
       const clearButton = makeElement("button", "secondary-button", "Clear filters");
       clearButton.type = "button";
       clearButton.dataset.action = "clear-filters";
@@ -300,11 +246,79 @@
       row.append(cell);
       productTableBody.append(row);
     } else {
-      pageProducts.forEach((product) => productTableBody.append(renderProductRow(product)));
+      products.forEach((product) => productTableBody.append(renderProductRow(product)));
     }
 
-    renderPagination(filtered.length, totalPages);
+    renderPagination(totalProducts, totalPages);
     if (window.lucide) window.lucide.createIcons({ nodes: [productTableBody] });
+  };
+
+  const mapProduct = (product) => ({
+    ...product,
+    id: String(product.id),
+    created: String(product.created || "").slice(0, 10),
+    images: Array.isArray(product.images)
+      ? product.images.map((image) => {
+        const url = String(image.url || "");
+        return url.startsWith("/api/v1")
+          ? `${window.KidoNestAdminApi.baseUrl}${url}`
+          : url;
+      })
+      : []
+  });
+
+  const loadProducts = async () => {
+    const requestId = ++requestSequence;
+    const query = new URLSearchParams({
+      page: String(currentPage),
+      limit: String(pageSize),
+      q: productSearch.value.trim(),
+      category: categoryFilter.value,
+      status: statusFilter.value,
+      stock: stockFilter.value,
+      sort: sortProducts.value
+    });
+
+    productTableBody.setAttribute("aria-busy", "true");
+    try {
+      const response = await window.KidoNestAdminApi.request(`admin/products?${query}`);
+      const result = await response.json();
+      if (!response.ok || !result?.data) {
+        throw new Error(result?.error?.message || "Products could not be loaded.");
+      }
+      if (requestId !== requestSequence) return;
+
+      products.splice(0, products.length, ...(result.data.products || []).map(mapProduct));
+      summary = result.data.summary || summary;
+      totalProducts = Number(result.data.pagination?.total || 0);
+      totalPages = Math.max(1, Number(result.data.pagination?.totalPages || 1));
+      currentPage = Number(result.data.pagination?.page || currentPage);
+      render();
+    } catch (error) {
+      if (requestId !== requestSequence) return;
+      products.splice(0, products.length);
+      totalProducts = 0;
+      totalPages = 1;
+      render();
+      productTableBody.replaceChildren();
+      const row = makeElement("tr");
+      const cell = makeElement("td");
+      cell.colSpan = 8;
+      const message = makeElement("div", "product-empty-state");
+      message.append(
+        makeElement("strong", "", "Products are unavailable"),
+        makeElement("p", "", error.message || "Check the backend connection and try again.")
+      );
+      const retryButton = makeElement("button", "secondary-button", "Try again");
+      retryButton.type = "button";
+      retryButton.addEventListener("click", loadProducts);
+      message.append(retryButton);
+      cell.append(message);
+      row.append(cell);
+      productTableBody.append(row);
+    } finally {
+      if (requestId === requestSequence) productTableBody.removeAttribute("aria-busy");
+    }
   };
 
   const clearTemporaryImages = () => {
@@ -318,6 +332,7 @@
       const wrap = makeElement("span", "image-preview-wrap");
       const image = makeElement("img", "image-preview");
       image.src = url;
+      image.crossOrigin = "use-credentials";
       image.alt = `Product image preview ${index + 1}`;
       wrap.append(image);
       imagePreviews.append(wrap);
@@ -350,8 +365,8 @@
     currentEditId = product ? product.id : null;
     document.getElementById("productModalTitle").textContent = product ? "Edit product" : "Add new product";
     document.getElementById("productModalSubtitle").textContent = product
-      ? "Update this fictional sample catalogue item."
-      : "Add details for your fictional sample catalogue.";
+      ? "Update this product catalogue item."
+      : "Add details for your product catalogue.";
     document.getElementById("saveProductButton").innerHTML = product
       ? '<i data-lucide="check"></i>Save changes'
       : '<i data-lucide="check"></i>Save product';
@@ -359,7 +374,7 @@
     if (product) {
       document.getElementById("productName").value = product.name;
       document.getElementById("productSku").value = product.sku;
-      document.getElementById("productCategory").value = product.category;
+      document.getElementById("productCategory").value = product.categorySlug;
       document.getElementById("regularPrice").value = product.regularPrice;
       document.getElementById("salePrice").value = product.salePrice ?? "";
       document.getElementById("stockQuantity").value = product.stock;
@@ -391,6 +406,7 @@
     if (product.images.length) {
       const image = makeElement("img");
       image.src = product.images[0];
+      image.crossOrigin = "use-credentials";
       image.alt = "";
       heading.append(image);
     }
@@ -398,7 +414,7 @@
     title.append(makeElement("h3", "", product.name), makeElement("p", "", `${product.sku} · ${product.category}`));
     heading.append(title);
     const grid = makeElement("div", "details-grid");
-    appendDetail(grid, "Status", product.status, false);
+    appendDetail(grid, "Status", product.status === "published" ? "Published" : "Draft", false);
     appendDetail(grid, "Stock", `${product.stock} units`, false);
     appendDetail(grid, "Regular price", formatPrice(product.regularPrice), false);
     appendDetail(grid, "Sale price", product.salePrice === null ? "Not on sale" : formatPrice(product.salePrice), false);
@@ -417,6 +433,7 @@
       product.images.forEach((url, index) => {
         const image = makeElement("img");
         image.src = url;
+        image.crossOrigin = "use-credentials";
         image.alt = `Product image ${index + 1}`;
         images.append(image);
       });
@@ -435,11 +452,6 @@
     body.classList.remove("modal-open");
     detailsProductId = null;
     if (modalOpener) modalOpener.focus();
-  };
-
-  const localToday = () => {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   };
 
   sidebarToggle.addEventListener("click", () => {
@@ -492,7 +504,7 @@
   document.querySelectorAll(".placeholder-link").forEach((link) => {
     link.addEventListener("click", (event) => {
       event.preventDefault();
-      showToast(`${link.dataset.module} is a visual placeholder in Phase 1.`);
+      showToast(`${link.dataset.module} is not available in this phase.`);
       closeMobileMenu();
     });
   });
@@ -517,7 +529,7 @@
     const product = products.find((item) => item.id === detailsProductId);
     if (!product) {
       closeDetailsModal();
-      showToast("This sample product is no longer available.");
+      showToast("This product is no longer available.");
       return;
     }
     const opener = modalOpener;
@@ -554,7 +566,7 @@
     document.getElementById("salePrice").setCustomValidity("");
   });
 
-  productForm.addEventListener("submit", (event) => {
+  productForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const nameField = document.getElementById("productName");
     const skuField = document.getElementById("productSku");
@@ -566,14 +578,6 @@
     formFeedback.textContent = "";
 
     const normalizedSku = skuField.value.trim().toUpperCase();
-    const duplicateSku = products.some((product) => product.sku.toUpperCase() === normalizedSku && product.id !== currentEditId);
-    if (duplicateSku) {
-      skuField.setCustomValidity("This SKU is already used by another sample product.");
-      formFeedback.textContent = "That SKU is already in use. Enter a unique SKU.";
-      skuField.reportValidity();
-      return;
-    }
-
     const regularPrice = Number(regularPriceField.value);
     const salePriceValue = salePriceField.value.trim();
     const salePrice = salePriceValue === "" ? null : Number(salePriceValue);
@@ -589,12 +593,7 @@
       return;
     }
 
-    const previousProduct = currentEditId ? products.find((product) => product.id === currentEditId) : null;
-    const selectedImages = temporaryImageUrls.length
-      ? temporaryImageUrls.slice()
-      : previousProduct?.images || [];
     const productData = {
-      id: currentEditId || `local-${Date.now()}`,
       name: nameField.value.trim(),
       sku: normalizedSku,
       category: document.getElementById("productCategory").value,
@@ -602,28 +601,50 @@
       salePrice,
       stock: Number(stockField.value),
       status: document.getElementById("productStatus").value,
-      created: previousProduct?.created || localToday(),
       shortDescription: document.getElementById("shortDescription").value.trim(),
       description: document.getElementById("fullDescription").value.trim(),
-      images: selectedImages,
       featured: document.getElementById("featuredProduct").checked
     };
 
-    if (previousProduct) {
-      const oldTemporaryImages = previousProduct.images.filter((url) => url.startsWith("blob:") && !selectedImages.includes(url));
-      oldTemporaryImages.forEach((url) => URL.revokeObjectURL(url));
-      Object.assign(previousProduct, productData);
-    } else {
-      products.unshift(productData);
+    const saveButton = document.getElementById("saveProductButton");
+    saveButton.disabled = true;
+    formFeedback.textContent = "";
+    try {
+      const requestOptions = { method: currentEditId ? "PATCH" : "POST" };
+      if (productImages.files.length) {
+        const formData = new FormData();
+        formData.append("product", JSON.stringify(productData));
+        Array.from(productImages.files).forEach((file) => formData.append("images[]", file));
+        requestOptions.body = formData;
+      } else {
+        requestOptions.headers = { "Content-Type": "application/json" };
+        requestOptions.body = JSON.stringify(productData);
+      }
+
+      const path = currentEditId
+        ? `admin/products/${encodeURIComponent(currentEditId)}`
+        : "admin/products";
+      const response = await window.KidoNestAdminApi.request(path, requestOptions);
+      const result = await response.json();
+      if (!response.ok || !result?.data?.product) {
+        formFeedback.textContent = result?.error?.message || "The product could not be saved.";
+        return;
+      }
+
+      const wasEditing = Boolean(currentEditId);
+      temporaryImageUrls = [];
+      currentPage = 1;
+      closeProductModal();
+      await loadProducts();
+      showToast(wasEditing ? "Product updated." : "Product created.");
+    } catch (error) {
+      formFeedback.textContent = error.message || "The product could not be saved.";
+    } finally {
+      saveButton.disabled = false;
     }
-    temporaryImageUrls = [];
-    currentPage = 1;
-    render();
-    closeProductModal();
-    showToast(previousProduct ? "Sample product updated." : "Sample product added.");
   });
 
-  productTableBody.addEventListener("click", (event) => {
+  productTableBody.addEventListener("click", async (event) => {
     const actionButton = event.target.closest("[data-action]");
     if (!actionButton) return;
     if (actionButton.dataset.action === "clear-filters") {
@@ -633,7 +654,7 @@
       stockFilter.value = "";
       sortProducts.value = "created-desc";
       currentPage = 1;
-      render();
+      loadProducts();
       return;
     }
 
@@ -643,34 +664,77 @@
     if (actionButton.dataset.action === "view") openDetailsModal(product, actionButton);
     if (actionButton.dataset.action === "edit") openProductModal(product, actionButton);
     if (actionButton.dataset.action === "delete") {
-      if (!window.confirm(`Delete “${product.name}” from this sample catalogue? This cannot be undone in this page session.`)) return;
-      product.images.filter((url) => url.startsWith("blob:")).forEach((url) => URL.revokeObjectURL(url));
-      products.splice(products.indexOf(product), 1);
-      currentPage = 1;
-      render();
-      showToast("Sample product deleted.");
+      if (!window.confirm(`Delete “${product.name}” from the product catalogue? This cannot be undone.`)) return;
+      actionButton.disabled = true;
+      try {
+        const response = await window.KidoNestAdminApi.request(
+          `admin/products/${encodeURIComponent(product.id)}`,
+          { method: "DELETE" }
+        );
+        const result = await response.json();
+        if (!response.ok || !result?.data?.deleted) {
+          throw new Error(result?.error?.message || "The product could not be deleted.");
+        }
+        if (currentPage > 1 && products.length === 1) currentPage -= 1;
+        await loadProducts();
+        showToast("Product deleted.");
+      } catch (error) {
+        actionButton.disabled = false;
+        showToast(error.message || "The product could not be deleted.");
+      }
     }
   });
 
-  productTableBody.addEventListener("change", (event) => {
+  productTableBody.addEventListener("change", async (event) => {
     const statusSelect = event.target.closest("[data-status-product-id]");
     if (!statusSelect) return;
     const product = products.find((item) => item.id === statusSelect.dataset.statusProductId);
     if (!product) return;
-    product.status = statusSelect.value;
-    render();
-    showToast(`${product.name} status changed to ${product.status}.`);
+    statusSelect.disabled = true;
+    try {
+      const response = await window.KidoNestAdminApi.request(
+        `admin/products/${encodeURIComponent(product.id)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: statusSelect.value })
+        }
+      );
+      const result = await response.json();
+      if (!response.ok || !result?.data?.product) {
+        throw new Error(result?.error?.message || "Product status could not be updated.");
+      }
+      await loadProducts();
+      showToast(`${product.name} status changed to ${statusSelect.value === "published" ? "Published" : "Draft"}.`);
+    } catch (error) {
+      statusSelect.disabled = false;
+      statusSelect.value = product.status;
+      showToast(error.message || "Product status could not be updated.");
+    }
   });
 
   productSearch.addEventListener("input", () => {
     currentPage = 1;
-    render();
+    window.clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(loadProducts, 250);
   });
   [categoryFilter, statusFilter, stockFilter, sortProducts].forEach((control) => {
     control.addEventListener("change", () => {
       currentPage = 1;
-      render();
+      loadProducts();
     });
+  });
+
+  productSearchWrap.addEventListener("click", (event) => {
+    if (window.matchMedia("(max-width: 600px)").matches
+      && !productSearchWrap.classList.contains("search-expanded")) {
+      event.preventDefault();
+      productSearchWrap.classList.add("search-expanded");
+      productSearch.focus();
+    }
+  });
+  productSearch.addEventListener("blur", () => {
+    if (!productSearch.value.trim()) productSearchWrap.classList.remove("search-expanded");
   });
 
   window.addEventListener("resize", () => {
@@ -683,5 +747,5 @@
     });
   }
 
-  render();
+  loadProducts();
 })();

@@ -1,11 +1,11 @@
 # KidoNest PHP API foundation
 
-This directory contains a dependency-free PHP API foundation for the KidoNest storefront and Admin frontend. It currently provides versioned routing, JSON error handling, exact-origin CORS, database readiness checks, and a CLI migration runner. It intentionally contains no authentication, business endpoints, or business tables.
+This directory contains a dependency-free PHP API for the KidoNest storefront and Admin frontend. It provides versioned routing, JSON error handling, exact-origin CORS, database readiness checks, a CLI migration runner, Admin authentication, and product catalogue APIs.
 
 ## Requirements
 
 - PHP 8.4 CLI/runtime
-- PDO and the `pdo_mysql` extension
+- PDO, the `pdo_mysql` extension, and `fileinfo` (for product image uploads)
 - MySQL or MariaDB
 - Apache `mod_rewrite` when using the supplied `.htaccess`
 
@@ -42,6 +42,62 @@ curl.exe -i http://127.0.0.1:8000/api/v1/health/ready
 
 The live route does not access the database. The ready route runs `SELECT 1`; on a database/configuration failure it returns HTTP 503 with a generic JSON error and logs internal diagnostics to the PHP/server error log.
 
+## Admin authentication
+
+The backend exposes:
+
+- `POST /api/v1/admin/auth/login` with JSON `{"email":"...","password":"..."}`.
+- `POST /api/v1/admin/auth/logout`, requiring the `X-CSRF-Token` returned by login or `/me`.
+- `GET /api/v1/admin/auth/me`.
+
+Authentication uses server-side PHP sessions. Cookies are HttpOnly, SameSite=Lax, scoped to `/api/v1/admin`, and Secure when PHP detects HTTPS. Only active accounts can log in. Invalid, unknown, and inactive-account credentials receive the same response. Login failures are rate-limited per client IP (10 failures per 15 minutes); short-lived IP records are removed after 24 hours.
+
+After applying migrations, create the first Owner interactively:
+
+```powershell
+php bin/create-owner.php
+```
+
+The password is entered through a hidden terminal prompt and is never echoed. The command refuses to create another Owner. Do not pipe passwords or add a default password.
+
+Run the integration tests only against an isolated local/test database with the API server running. The tests insert and remove temporary admin accounts and rate-limit records:
+
+```powershell
+php tests/auth_integration.php
+```
+
+The test runner creates uniquely named temporary accounts and removes them in a `finally` cleanup. It also exercises the rate limiter using a documentation-only IP address.
+
+Run the product API integration test against the same isolated local/test database with the API server running:
+
+```powershell
+php tests/product_integration.php
+```
+
+It creates temporary Admin/product fixtures and a test image, exercises authenticated CRUD and the published-only public API, and removes its fixtures afterward.
+
+## Product catalogue
+
+The Admin Products page uses these authenticated endpoints:
+
+- `GET /api/v1/admin/products` (supports `page`, `limit`, `q`, `category`, `status`, `stock`, and `sort`)
+- `GET /api/v1/admin/products/{id}`
+- `POST /api/v1/admin/products`
+- `PATCH /api/v1/admin/products/{id}`
+- `DELETE /api/v1/admin/products/{id}`
+
+Write requests require the in-memory CSRF token returned by Admin auth in `X-CSRF-Token`. Product images are optional multipart uploads (up to five JPEG, PNG, WebP, or GIF files, 5 MB each). They are stored under the private `storage/products/` directory, not the public webroot. The web server/PHP account must be able to write to that directory. The API serves Admin images through authenticated routes.
+
+The Storefront reads published products from:
+
+- `GET /api/v1/store/products` (supports `page`, `limit`, `q`, and `category`)
+- `GET /api/v1/store/products/{slug}`
+- `GET /api/v1/store/media/{publicId}`
+
+Draft products and their images are not exposed through these public routes. Responses use the existing `{ "data": ... }` envelope. Product variants and variant inventory are not part of this phase, so the API returns an empty `variants` array.
+
+When developing locally, configure `window.KIDONEST_API_BASE_URL` for the Admin API origin (for example `http://127.0.0.1:8000`) and `window.KIDONEST_API_BASE` for the Storefront API base (for example `http://127.0.0.1:8000/api/v1`) before loading the respective scripts. Production deployments should route `/api/v1` to the backend and configure exact frontend origins in CORS.
+
 ## Database migrations
 
 Run the non-mutating filename discovery check first. It does not connect to the database or execute migration files:
@@ -50,13 +106,13 @@ Run the non-mutating filename discovery check first. It does not connect to the 
 php bin/migrate.php --dry-run
 ```
 
-Apply migrations:
+Apply migrations (creates the Admin authentication, product catalogue, and migration tracking tables):
 
 ```powershell
 php bin/migrate.php
 ```
 
-The runner creates a `schema_migrations` tracking table if it does not exist. There are currently no application migrations, so no business tables are created. Future migration files belong in `database/migrations/`, must be named `YYYYMMDDHHMMSS_lowercase_description.php`, and must return a callable that accepts a `PDO` instance. The callable should be idempotent where possible. Applied migrations are recorded after successful execution. There is intentionally no reset or destructive rollback command. MySQL/MariaDB DDL may auto-commit, so a failed DDL migration must be reviewed and repaired deliberately before retrying.
+The Phase 2 migration creates `admin_users` and `admin_login_attempts`. The product catalogue migration creates `products` and `product_images` (with a cascading product-image foreign key). The runner also ensures `schema_migrations` exists and records applied migrations. There is no rollback command; MySQL/MariaDB DDL may auto-commit. Future migration files belong in `database/migrations/`, must be named `YYYYMMDDHHMMSS_lowercase_description.php`, and must return a callable that accepts a `PDO` instance. The callable should be idempotent where possible. Review and test schema changes before applying them.
 
 ## cPanel deployment
 

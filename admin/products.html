@@ -1,21 +1,25 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-admin-protected>
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f8f7f5">
-    <meta name="description" content="Manage fictional KidoNest sample products in this local admin preview.">
+    <meta name="description" content="Manage KidoNest products and storefront visibility.">
     <title>Products · KidoNest Admin</title>
     <link rel="icon" href="../favicon.svg" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/admin.css">
+    <link rel="stylesheet" href="assets/css/login.css">
+    <link rel="stylesheet" href="assets/css/overlays.css">
+    <script>document.documentElement.dataset.adminAuth = "checking";</script>
+    <script src="assets/js/auth.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="assets/js/products.js" defer></script>
   </head>
-  <body>
+  <body data-admin-protected>
     <div class="app-shell">
       <div class="mobile-scrim" id="mobileScrim" aria-hidden="true"></div>
       <aside class="sidebar" id="sidebar" aria-label="Main navigation">
@@ -133,26 +137,26 @@
             <div class="page-heading-copy">
               <div class="eyebrow"><span class="eyebrow-dot"></span> CATALOGUE</div>
               <h1>Products</h1>
-              <p>Manage your sample catalogue, stock, and product visibility from one place.</p>
+              <p>Manage products, stock, and storefront visibility from one place.</p>
             </div>
             <button class="primary-button" id="addProductButton" type="button"><i data-lucide="plus"></i>Add new product</button>
           </section>
 
           <div class="sample-notice" role="note">
             <i data-lucide="info"></i>
-            <span><strong>Fictional sample catalogue.</strong> Product and inventory values are for preview only. Changes stay in this browser session and are not saved to a server.</span>
+            <span><strong>Database-backed catalogue.</strong> Product changes are saved to the KidoNest backend and published products appear in the Storefront catalogue.</span>
           </div>
 
           <section class="summary-grid product-summary-grid" aria-label="Product summary">
             <article class="summary-card">
               <div class="summary-top"><span class="summary-label">Total products</span><span class="summary-icon products-icon"><i data-lucide="package"></i></span></div>
               <div class="summary-value" id="totalProductsValue">—</div>
-              <div class="summary-foot"><span class="neutral-foot">In your sample catalogue</span></div>
+              <div class="summary-foot"><span class="neutral-foot">In your catalogue</span></div>
             </article>
             <article class="summary-card">
-              <div class="summary-top"><span class="summary-label">Active products</span><span class="summary-icon customers-icon"><i data-lucide="badge-check"></i></span></div>
+              <div class="summary-top"><span class="summary-label">Published products</span><span class="summary-icon customers-icon"><i data-lucide="badge-check"></i></span></div>
               <div class="summary-value" id="activeProductsValue">—</div>
-              <div class="summary-foot"><span class="neutral-foot">Visible in the sample store</span></div>
+              <div class="summary-foot"><span class="neutral-foot">Visible in the Storefront</span></div>
             </article>
             <article class="summary-card">
               <div class="summary-top"><span class="summary-label">Draft products</span><span class="summary-icon orders-icon"><i data-lucide="file-pen-line"></i></span></div>
@@ -168,13 +172,13 @@
 
           <section class="panel product-workspace" aria-labelledby="productListHeading">
             <div class="product-toolbar">
-              <div class="product-result-label"><strong id="productResultCount">0</strong> sample products</div>
+              <div class="product-result-label"><strong id="productResultCount">0</strong> products</div>
               <div class="product-filters" aria-label="Filter products">
                 <label class="product-filter"><i data-lucide="shapes"></i><select id="categoryFilter" aria-label="Filter by category">
-                  <option value="">All categories</option><option value="Boys">Boys</option><option value="Girls">Girls</option><option value="Baby">Baby</option><option value="New In">New In</option>
+                  <option value="">All categories</option><option value="boys">Boys</option><option value="girls">Girls</option><option value="baby">Baby</option><option value="new-in">New In</option>
                 </select></label>
                 <label class="product-filter"><i data-lucide="list-filter"></i><select id="statusFilter" aria-label="Filter by product status">
-                  <option value="">All statuses</option><option value="Active">Active</option><option value="Draft">Draft</option><option value="Archived">Archived</option>
+                  <option value="">All statuses</option><option value="published">Published</option><option value="draft">Draft</option>
                 </select></label>
                 <label class="product-filter"><i data-lucide="boxes"></i><select id="stockFilter" aria-label="Filter by stock status">
                   <option value="">All stock</option><option value="in-stock">In stock</option><option value="low-stock">Low stock</option><option value="out-of-stock">Out of stock</option>
@@ -196,7 +200,7 @@
             </div>
           </section>
 
-          <footer class="dashboard-footer products-footer"><span>© 2026 KidoNest Admin</span><span>Phase 2 catalogue preview <span class="footer-dot">·</span> Fictional sample products</span></footer>
+          <footer class="dashboard-footer products-footer"><span>© 2026 KidoNest Admin</span><span>Phase 4 catalogue management <span class="footer-dot">·</span> Backend connected</span></footer>
         </main>
       </div>
       <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
@@ -205,7 +209,7 @@
     <div class="modal-backdrop" id="productModal" hidden>
       <section class="product-modal" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
         <header class="product-modal-header">
-          <div><h2 id="productModalTitle">Add new product</h2><p id="productModalSubtitle">Add details for your fictional sample catalogue.</p></div>
+          <div><h2 id="productModalTitle">Add new product</h2><p id="productModalSubtitle">Add details for your product catalogue.</p></div>
           <button class="modal-close" type="button" data-close-product-modal aria-label="Close product form"><i data-lucide="x"></i></button>
         </header>
         <form class="product-form" id="productForm" autocomplete="off" novalidate>
@@ -221,7 +225,7 @@
             <div class="form-field">
               <label for="productCategory">Category <span class="required-mark">*</span></label>
               <select class="form-control" id="productCategory" name="category" required>
-                <option value="">Choose a category</option><option value="Boys">Boys</option><option value="Girls">Girls</option><option value="Baby">Baby</option><option value="New In">New In</option>
+                <option value="">Choose a category</option><option value="boys">Boys</option><option value="girls">Girls</option><option value="baby">Baby</option><option value="new-in">New In</option>
               </select>
             </div>
             <div class="form-field">
@@ -240,7 +244,7 @@
             <div class="form-field">
               <label for="productStatus">Product status <span class="required-mark">*</span></label>
               <select class="form-control" id="productStatus" name="status" required>
-                <option value="Draft">Draft</option><option value="Active">Active</option><option value="Archived">Archived</option>
+                <option value="draft">Draft</option><option value="published">Published</option>
               </select>
             </div>
             <div class="form-field full-width">
@@ -256,7 +260,7 @@
               <div class="image-picker">
                 <label class="secondary-button" for="productImages"><i data-lucide="image-plus"></i>Select images</label>
                 <input id="productImages" name="images" type="file" autocomplete="off" accept="image/*" multiple>
-                <span class="image-picker-note">Up to 5 images · previewed in this browser only</span>
+                <span class="image-picker-note">Up to 5 images · JPEG, PNG, WebP or GIF · 5 MB each</span>
               </div>
               <div class="image-previews" id="imagePreviews" aria-live="polite"></div>
             </div>
@@ -282,12 +286,12 @@
     <div class="modal-backdrop" id="detailsModal" hidden>
       <section class="product-modal details-modal" role="dialog" aria-modal="true" aria-labelledby="detailsTitle">
         <header class="product-modal-header">
-          <div><h2 id="detailsTitle">Product details</h2><p>Fictional sample catalogue item.</p></div>
+          <div><h2 id="detailsTitle">Product details</h2><p>Catalogue item details.</p></div>
           <button class="modal-close" type="button" data-close-details-modal aria-label="Close product details"><i data-lucide="x"></i></button>
         </header>
         <div class="details-content" id="detailsContent"></div>
         <footer class="product-modal-footer">
-          <span class="field-hint">Preview only · no server connection</span>
+          <span class="field-hint">Saved in the KidoNest backend</span>
           <div class="form-actions"><button class="secondary-button" type="button" data-close-details-modal>Close</button><button class="primary-button" id="editFromDetails" type="button"><i data-lucide="pencil"></i>Edit product</button></div>
         </footer>
       </section>
