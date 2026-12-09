@@ -31,6 +31,10 @@ $healthController = new \Kidonest\Health\HealthController();
 $adminAuthController = new \Kidonest\Auth\AdminAuthController();
 $adminProductController = new \Kidonest\Product\AdminProductController();
 $storeCatalogController = new \Kidonest\Product\StoreCatalogController();
+$adminCategoryController = new \Kidonest\Category\AdminCategoryController();
+$storeCategoryController = new \Kidonest\Category\StoreCategoryController();
+$adminVariantController = new \Kidonest\Product\AdminProductVariantController();
+$adminInventoryController = new \Kidonest\Product\AdminInventoryController();
 $router = new \Kidonest\Http\Router();
 $router->get('/health/live', [$healthController, 'live']);
 $router->get('/health/ready', [$healthController, 'ready']);
@@ -39,13 +43,77 @@ $router->post('/admin/auth/logout', [$adminAuthController, 'logout']);
 $router->get('/admin/auth/me', [$adminAuthController, 'me']);
 $router->get('/admin/products', [$adminProductController, 'index']);
 $router->post('/admin/products', [$adminProductController, 'create']);
+$router->get('/admin/categories', [$adminCategoryController, 'index']);
+$router->post('/admin/categories', [$adminCategoryController, 'create']);
+$router->get('/admin/inventory', [$adminInventoryController, 'index']);
+$router->get('/admin/inventory/movements', [$adminInventoryController, 'movements']);
+$router->post('/admin/inventory/adjustments', [$adminInventoryController, 'adjust']);
 $router->get('/store/products', [$storeCatalogController, 'index']);
+$router->get('/store/categories', [$storeCategoryController, 'index']);
 
 if (preg_match('/^\/admin\/products\/(\d+)$/D', $routePath, $matches) === 1) {
     $productId = (int) $matches[1];
     $router->get($routePath, static fn () => $adminProductController->show($productId));
     $router->patch($routePath, static fn () => $adminProductController->update($productId));
     $router->delete($routePath, static fn () => $adminProductController->delete($productId));
+} elseif (preg_match(
+    '/^\/admin\/products\/(\d+)\/variants$/D',
+    $routePath,
+    $matches
+) === 1) {
+    $productId = (int) $matches[1];
+    $router->get(
+        $routePath,
+        static fn () => $adminVariantController->index($productId)
+    );
+    $router->post(
+        $routePath,
+        static fn () => $adminVariantController->create($productId)
+    );
+} elseif (preg_match(
+    '/^\/admin\/products\/(\d+)\/variants\/(\d+)$/D',
+    $routePath,
+    $matches
+) === 1) {
+    $productId = (int) $matches[1];
+    $variantId = (int) $matches[2];
+    $router->patch(
+        $routePath,
+        static fn () => $adminVariantController->update($productId, $variantId)
+    );
+    $router->delete(
+        $routePath,
+        static fn () => $adminVariantController->delete($productId, $variantId)
+    );
+} elseif (preg_match(
+    '/^\/admin\/inventory\/(product|variant)\/(\d+)$/D',
+    $routePath,
+    $matches
+) === 1) {
+    $itemType = $matches[1];
+    $itemId = (int) $matches[2];
+    $router->get(
+        $routePath,
+        static fn () => $adminInventoryController->show($itemType, $itemId)
+    );
+} elseif (preg_match(
+    '/^\/admin\/categories\/(\d+)$/D',
+    $routePath,
+    $matches
+) === 1) {
+    $categoryId = (int) $matches[1];
+    $router->get(
+        $routePath,
+        static fn () => $adminCategoryController->show($categoryId)
+    );
+    $router->patch(
+        $routePath,
+        static fn () => $adminCategoryController->update($categoryId)
+    );
+    $router->delete(
+        $routePath,
+        static fn () => $adminCategoryController->delete($categoryId)
+    );
 } elseif (preg_match(
     '/^\/admin\/products\/(\d+)\/images\/([a-f0-9]{32})$/D',
     $routePath,

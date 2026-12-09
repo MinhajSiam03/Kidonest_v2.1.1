@@ -11,7 +11,7 @@ require $backendDirectory . DIRECTORY_SEPARATOR
 $baseUrl = rtrim(getenv('PRODUCT_TEST_BASE_URL') ?: 'http://127.0.0.1:8000', '/');
 $connection = ConnectionFactory::create();
 $tag = bin2hex(random_bytes(6));
-$prefix = 'P4-' . $tag . '-';
+$prefix = strtoupper('P4-' . $tag . '-');
 $email = 'phase4-' . $tag . '@example.invalid';
 $password = 'Fixture-' . bin2hex(random_bytes(18));
 $adminId = null;
@@ -383,7 +383,10 @@ try {
     assertProductTest(
         $publicDetail['status'] === 200
             && ($publicProduct['slug'] ?? '') === $slug
-            && ($publicProduct['variants'] ?? null) === [],
+            && count($publicProduct['variants'] ?? []) === 1
+            && ($publicProduct['variants'][0]['publicId'] ?? '')
+                === 'simple-' . $productId
+            && ($publicProduct['variants'][0]['inStock'] ?? false) === true,
         'published product detail uses the Storefront response contract'
     );
 
@@ -514,6 +517,10 @@ try {
     );
     $cleanupImages->execute(['prefix' => $prefix . '%']);
     ProductImageStorage::removeNames($cleanupImages->fetchAll(PDO::FETCH_COLUMN));
+    $cleanupMovements = $connection->prepare(
+        'DELETE FROM `inventory_movements` WHERE `sku` LIKE :prefix'
+    );
+    $cleanupMovements->execute(['prefix' => $prefix . '%']);
     $cleanupProducts = $connection->prepare(
         'DELETE FROM `products` WHERE `sku` LIKE :prefix'
     );

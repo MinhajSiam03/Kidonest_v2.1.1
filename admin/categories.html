@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f8f7f5">
-    <meta name="description" content="Manage fictional KidoNest sample categories in this local admin preview.">
+    <meta name="description" content="Manage KidoNest product categories and Storefront visibility.">
     <title>Categories · KidoNest Admin</title>
     <link rel="icon" href="../favicon.svg" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -92,25 +92,25 @@
             <div class="page-heading-copy">
               <div class="eyebrow"><span class="eyebrow-dot"></span> CATALOGUE</div>
               <h1>Categories</h1>
-              <p>Organize your sample catalogue into clear, easy-to-browse collections.</p>
+              <p>Organize your catalogue into clear, easy-to-browse collections.</p>
             </div>
             <button class="primary-button" id="addCategoryButton" type="button"><i data-lucide="plus"></i>Add category</button>
           </section>
 
-          <div class="sample-notice" role="note"><i data-lucide="info"></i><span><strong>Fictional sample catalogue.</strong> Category data and changes are preview-only and are not saved to a server.</span></div>
+          <div class="sample-notice" role="note"><i data-lucide="info"></i><span><strong>Database-backed categories.</strong> Changes are saved to the KidoNest backend. Only active categories are exposed to the Storefront.</span></div>
 
           <section class="summary-grid category-summary-grid" aria-label="Category summary">
             <article class="summary-card"><div class="summary-top"><span class="summary-label">Total categories</span><span class="summary-icon products-icon"><i data-lucide="shapes"></i></span></div><div class="summary-value" id="totalCategoriesValue">—</div><div class="summary-foot"><span class="neutral-foot">Main categories and collections</span></div></article>
-            <article class="summary-card"><div class="summary-top"><span class="summary-label">Active categories</span><span class="summary-icon customers-icon"><i data-lucide="badge-check"></i></span></div><div class="summary-value" id="activeCategoriesValue">—</div><div class="summary-foot"><span class="neutral-foot">Currently visible in the sample store</span></div></article>
+            <article class="summary-card"><div class="summary-top"><span class="summary-label">Active categories</span><span class="summary-icon customers-icon"><i data-lucide="badge-check"></i></span></div><div class="summary-value" id="activeCategoriesValue">—</div><div class="summary-foot"><span class="neutral-foot">Currently visible in the Storefront</span></div></article>
             <article class="summary-card"><div class="summary-top"><span class="summary-label">Subcategories</span><span class="summary-icon orders-icon"><i data-lucide="git-branch"></i></span></div><div class="summary-value" id="subcategoryCountValue">—</div><div class="summary-foot"><span class="neutral-foot">Nested under a main category</span></div></article>
-            <article class="summary-card"><div class="summary-top"><span class="summary-label">Product assignments</span><span class="summary-icon sales-icon"><i data-lucide="package-check"></i></span></div><div class="summary-value" id="assignedProductsValue">—</div><div class="summary-foot"><span class="neutral-foot">Across all sample categories</span></div></article>
+            <article class="summary-card"><div class="summary-top"><span class="summary-label">Product assignments</span><span class="summary-icon sales-icon"><i data-lucide="package-check"></i></span></div><div class="summary-value" id="assignedProductsValue">—</div><div class="summary-foot"><span class="neutral-foot">Across all categories</span></div></article>
           </section>
 
           <section class="panel category-workspace" aria-label="Category list">
             <div class="category-toolbar">
-              <div class="category-result-label"><strong id="categoryResultCount">0</strong> sample categories</div>
+              <div class="category-result-label"><strong id="categoryResultCount">0</strong> categories</div>
               <div class="category-filters" aria-label="Filter categories">
-                <label class="product-filter"><i data-lucide="list-filter"></i><select id="categoryStatusFilter" aria-label="Filter by status"><option value="">All statuses</option><option value="Active">Active</option><option value="Inactive">Inactive</option></select></label>
+                <label class="product-filter"><i data-lucide="list-filter"></i><select id="categoryStatusFilter" aria-label="Filter by status"><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
                 <label class="product-filter"><i data-lucide="git-branch"></i><select id="parentFilter" aria-label="Filter by parent category"><option value="">All parent categories</option><option value="root">Main categories</option></select></label>
                 <label class="product-filter"><i data-lucide="arrow-up-down"></i><select id="sortCategories" aria-label="Sort categories"><option value="name-asc">Name A–Z</option><option value="name-desc">Name Z–A</option><option value="products-desc">Most products</option><option value="products-asc">Fewest products</option><option value="status-asc">Status</option></select></label>
               </div>
@@ -124,7 +124,7 @@
             <div class="category-table-footer"><span class="category-count-note" id="categoryPageCount" aria-live="polite"></span><nav class="product-pagination" id="categoryPagination" aria-label="Category pages"></nav></div>
           </section>
 
-          <footer class="dashboard-footer categories-footer"><span>© 2026 KidoNest Admin</span><span>Phase 3 category preview <span class="footer-dot">·</span> Fictional sample data</span></footer>
+          <footer class="dashboard-footer categories-footer"><span>© 2026 KidoNest Admin</span><span>Phase 5 category management <span class="footer-dot">·</span> Backend connected</span></footer>
         </main>
       </div>
       <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
@@ -132,14 +132,14 @@
 
     <div class="modal-backdrop" id="categoryModal" hidden>
       <section class="product-modal category-modal" role="dialog" aria-modal="true" aria-labelledby="categoryModalTitle">
-        <header class="product-modal-header"><div><h2 id="categoryModalTitle">Add category</h2><p id="categoryModalSubtitle">Add a collection to your fictional sample catalogue.</p></div><button class="modal-close" type="button" data-close-category-modal aria-label="Close category form"><i data-lucide="x"></i></button></header>
+        <header class="product-modal-header"><div><h2 id="categoryModalTitle">Add category</h2><p id="categoryModalSubtitle">Add a collection to your catalogue.</p></div><button class="modal-close" type="button" data-close-category-modal aria-label="Close category form"><i data-lucide="x"></i></button></header>
         <form class="product-form" id="categoryForm" autocomplete="off" novalidate>
           <div class="product-form-grid">
             <div class="form-field"><label for="categoryName">Category name <span class="required-mark">*</span></label><input class="form-control" id="categoryName" name="name" type="text" maxlength="60" placeholder="e.g. Summer essentials" required></div>
             <div class="form-field"><label for="categorySlug">Slug <span class="required-mark">*</span></label><input class="form-control" id="categorySlug" name="slug" type="text" maxlength="70" placeholder="e.g. summer-essentials" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required><p class="field-hint">Lowercase letters, numbers, and single hyphens only.</p></div>
             <div class="form-field"><label for="categoryParent">Parent category</label><select class="form-control" id="categoryParent" name="parent"><option value="">No parent (main category)</option></select><p class="field-hint">Choose a main category to create a subcategory.</p></div>
-            <div class="form-field"><label for="categoryStatus">Status</label><select class="form-control" id="categoryStatus" name="status"><option value="Active">Active</option><option value="Inactive">Inactive</option></select></div>
-            <div class="form-field full-width"><span class="form-field-label">Category image</span><div class="image-picker"><label class="secondary-button" for="categoryImage"><i data-lucide="image-plus"></i>Select image</label><input id="categoryImage" name="image" type="file" accept="image/*"><span class="image-picker-note">Image preview only · up to 5 MB</span></div><div class="category-image-preview" id="categoryImagePreview" aria-live="polite"></div></div>
+            <div class="form-field"><label for="categoryStatus">Status</label><select class="form-control" id="categoryStatus" name="status"><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
+            <div class="form-field full-width"><label for="categoryDescription">Description</label><textarea class="form-control" id="categoryDescription" name="description" maxlength="5000" placeholder="Describe this product collection…"></textarea></div>
           </div>
           <p class="form-feedback" id="categoryFormFeedback" role="alert" aria-live="polite"></p>
           <div class="product-modal-footer"><span class="field-hint"><span class="required-mark">*</span> Required fields</span><div class="form-actions"><button class="secondary-button" type="button" data-close-category-modal>Cancel</button><button class="primary-button" id="saveCategoryButton" type="submit"><i data-lucide="check"></i>Save category</button></div></div>
@@ -149,9 +149,9 @@
 
     <div class="modal-backdrop" id="categoryDetailsModal" hidden>
       <section class="product-modal details-modal" role="dialog" aria-modal="true" aria-labelledby="categoryDetailsTitle">
-        <header class="product-modal-header"><div><h2 id="categoryDetailsTitle">Category details</h2><p>Fictional sample catalogue collection.</p></div><button class="modal-close" type="button" data-close-category-details aria-label="Close category details"><i data-lucide="x"></i></button></header>
+        <header class="product-modal-header"><div><h2 id="categoryDetailsTitle">Category details</h2><p>Catalogue collection details.</p></div><button class="modal-close" type="button" data-close-category-details aria-label="Close category details"><i data-lucide="x"></i></button></header>
         <div class="details-content" id="categoryDetailsContent"></div>
-        <footer class="product-modal-footer"><span class="field-hint">Preview only · no server connection</span><div class="form-actions"><button class="secondary-button" type="button" data-close-category-details>Close</button><button class="primary-button" id="editCategoryFromDetails" type="button"><i data-lucide="pencil"></i>Edit category</button></div></footer>
+        <footer class="product-modal-footer"><span class="field-hint">Saved in the KidoNest backend</span><div class="form-actions"><button class="secondary-button" type="button" data-close-category-details>Close</button><button class="primary-button" id="editCategoryFromDetails" type="button"><i data-lucide="pencil"></i>Edit category</button></div></footer>
       </section>
     </div>
   </body>

@@ -13,6 +13,8 @@ use PDOException;
 
 final class AdminProductController
 {
+    private ?array $currentAdmin = null;
+
     public function index(): void
     {
         $connection = $this->authenticated(false);
@@ -58,10 +60,14 @@ final class AdminProductController
             if (!is_array($request['payload'])) {
                 throw new InvalidArgumentException('Product details are required.');
             }
-            $values = ProductInput::validate($request['payload']);
+            $values = ProductInput::validate($request['payload'], null, $connection);
             $images = ProductImageStorage::store($request['files'], $values['name']);
             try {
-                $product = (new ProductRepository($connection))->create($values, $images);
+                $product = (new ProductRepository($connection))->create(
+                    $values,
+                    $images,
+                    $this->currentAdmin
+                );
             } catch (\Throwable $exception) {
                 ProductImageStorage::removePaths(array_column($images, 'path'));
                 throw $exception;
@@ -103,10 +109,16 @@ final class AdminProductController
             if (!is_array($request['payload'])) {
                 throw new InvalidArgumentException('Product details are required.');
             }
-            $values = ProductInput::validate($request['payload'], $existing);
+            $values = ProductInput::validate($request['payload'], $existing, $connection);
             $images = ProductImageStorage::store($request['files'], $values['name']);
             try {
-                $result = $repository->update($id, $values, $images, $images !== []);
+                $result = $repository->update(
+                    $id,
+                    $values,
+                    $images,
+                    $images !== [],
+                    $this->currentAdmin
+                );
             } catch (\Throwable $exception) {
                 ProductImageStorage::removePaths(array_column($images, 'path'));
                 throw $exception;
@@ -184,7 +196,8 @@ final class AdminProductController
 
         $connection = ConnectionFactory::create();
         $statement = $connection->prepare(
-            'SELECT `role`, `status` FROM `admin_users` WHERE `id` = :id LIMIT 1'
+            'SELECT `name`, `role`, `status` FROM `admin_users` '
+            . 'WHERE `id` = :id LIMIT 1'
         );
         $statement->execute(['id' => $adminId]);
         $admin = $statement->fetch(PDO::FETCH_ASSOC);
@@ -205,6 +218,10 @@ final class AdminProductController
             );
             return null;
         }
+        $this->currentAdmin = [
+            'id' => $adminId,
+            'name' => (string) $admin['name'],
+        ];
 
         return $connection;
     }
@@ -234,7 +251,9 @@ final class AdminProductController
 
         $category = $query['category'] ?? '';
         if (!is_string($category)
-            || ($category !== '' && !in_array($category, ['boys', 'girls', 'baby', 'new-in'], true))
+            || ($category !== ''
+                && (strlen($category) > 70
+                    || preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $category) !== 1))
         ) {
             JsonResponse::error('invalid_query', 'Product category is invalid.', 400);
             return null;

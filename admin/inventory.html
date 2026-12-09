@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f8f7f5">
-    <meta name="description" content="Manage fictional KidoNest sample inventory in this local admin preview.">
+    <meta name="description" content="Manage KidoNest product and variant inventory.">
     <title>Inventory · KidoNest Admin</title>
     <link rel="icon" href="../favicon.svg" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -92,31 +92,31 @@
             <div class="page-heading-copy">
               <div class="eyebrow"><span class="eyebrow-dot"></span> CATALOGUE</div>
               <h1>Inventory</h1>
-              <p>Keep sample product stock accurate and review recent inventory movements.</p>
+              <p>Track product and variant stock, adjust quantities, and review the movement ledger.</p>
             </div>
           </section>
 
-          <div class="sample-notice" role="note"><i data-lucide="info"></i><span><strong>Fictional sample inventory.</strong> Stock values and adjustments are preview-only and are not saved to a server.</span></div>
+          <div class="sample-notice" role="note"><i data-lucide="info"></i><span><strong>Database-backed inventory.</strong> Stock adjustments are saved with an auditable movement history.</span></div>
 
           <section class="summary-grid inventory-summary-grid" aria-label="Inventory overview">
             <article class="summary-card"><div class="summary-top"><span class="summary-label">Total stock</span><span class="summary-icon products-icon"><i data-lucide="boxes"></i></span></div><div class="summary-value" id="totalStockValue">—</div><div class="summary-foot"><span class="neutral-foot">Units across sample products</span></div></article>
-            <article class="summary-card"><div class="summary-top"><span class="summary-label">Low stock</span><span class="summary-icon orders-icon"><i data-lucide="triangle-alert"></i></span></div><div class="summary-value" id="lowStockValue">—</div><div class="summary-foot"><span class="neutral-foot">1–10 units remaining</span></div></article>
-            <article class="summary-card"><div class="summary-top"><span class="summary-label">Out of stock</span><span class="summary-icon sales-icon"><i data-lucide="package-x"></i></span></div><div class="summary-value" id="outOfStockValue">—</div><div class="summary-foot"><span class="neutral-foot">Products needing replenishment</span></div></article>
-            <article class="summary-card"><div class="summary-top"><span class="summary-label">Inventory value</span><span class="summary-icon customers-icon"><i data-lucide="wallet"></i></span></div><div class="summary-value inventory-value" id="inventoryValue">—</div><div class="summary-foot"><span class="neutral-foot">At illustrative retail prices</span></div></article>
+            <article class="summary-card"><div class="summary-top"><span class="summary-label">Low stock</span><span class="summary-icon orders-icon"><i data-lucide="triangle-alert"></i></span></div><div class="summary-value" id="lowStockValue">—</div><div class="summary-foot"><span class="neutral-foot">Items at or below their threshold</span></div></article>
+            <article class="summary-card"><div class="summary-top"><span class="summary-label">Out of stock</span><span class="summary-icon sales-icon"><i data-lucide="package-x"></i></span></div><div class="summary-value" id="outOfStockValue">—</div><div class="summary-foot"><span class="neutral-foot">Items needing replenishment</span></div></article>
+            <article class="summary-card"><div class="summary-top"><span class="summary-label">Inventory value</span><span class="summary-icon customers-icon"><i data-lucide="wallet"></i></span></div><div class="summary-value inventory-value" id="inventoryValue">—</div><div class="summary-foot"><span class="neutral-foot">Estimated at current selling prices</span></div></article>
           </section>
 
           <section class="panel inventory-workspace" aria-label="Inventory products">
             <div class="inventory-toolbar">
-              <div class="inventory-result-label"><strong id="inventoryResultCount">0</strong> sample products</div>
+              <div class="inventory-result-label"><strong id="inventoryResultCount">0</strong> inventory items</div>
               <div class="inventory-filters" aria-label="Filter inventory">
-                <label class="product-filter"><i data-lucide="shapes"></i><select id="inventoryCategoryFilter" aria-label="Filter by category"><option value="">All categories</option><option value="Boys">Boys</option><option value="Girls">Girls</option><option value="Baby">Baby</option><option value="New In">New In</option></select></label>
+                <label class="product-filter"><i data-lucide="shapes"></i><select id="inventoryCategoryFilter" aria-label="Filter by category"><option value="">All categories</option></select></label>
                 <label class="product-filter"><i data-lucide="list-filter"></i><select id="inventoryStatusFilter" aria-label="Filter by stock status"><option value="">All stock statuses</option><option value="in-stock">In stock</option><option value="low-stock">Low stock</option><option value="out-of-stock">Out of stock</option></select></label>
                 <label class="product-filter"><i data-lucide="arrow-up-down"></i><select id="inventorySort" aria-label="Sort inventory"><option value="name-asc">Product name A–Z</option><option value="name-desc">Product name Z–A</option><option value="stock-asc">Stock low to high</option><option value="stock-desc">Stock high to low</option><option value="value-desc">Value high to low</option><option value="value-asc">Value low to high</option></select></label>
               </div>
             </div>
             <div class="inventory-table-scroll">
               <table class="inventory-table">
-                <thead><tr><th scope="col">PRODUCT</th><th scope="col">SKU</th><th scope="col">CATEGORY</th><th scope="col">CURRENT STOCK</th><th scope="col">STOCK STATUS</th><th scope="col">ACTIONS</th></tr></thead>
+                <thead><tr><th scope="col">PRODUCT / VARIANT</th><th scope="col">SKU</th><th scope="col">CATEGORY</th><th scope="col">CURRENT STOCK</th><th scope="col">LOW-STOCK THRESHOLD</th><th scope="col">STOCK STATUS</th><th scope="col">ACTIONS</th></tr></thead>
                 <tbody id="inventoryTableBody"></tbody>
               </table>
             </div>
@@ -125,7 +125,7 @@
 
           <section class="panel movement-panel" aria-labelledby="movementHeading">
             <div class="panel-heading movement-heading">
-              <div><h2 id="movementHeading">Recent stock movements</h2><p>Latest sample inventory activity <span class="sample-tag">SAMPLE</span></p></div>
+              <div><h2 id="movementHeading">Recent stock movements</h2><p>Latest recorded inventory activity</p></div>
               <span class="movement-count" id="movementCount">0 movements</span>
             </div>
             <div class="movement-table-scroll">
@@ -136,7 +136,7 @@
             </div>
           </section>
 
-          <footer class="dashboard-footer inventory-footer"><span>© 2026 KidoNest Admin</span><span>Phase 4 inventory preview <span class="footer-dot">·</span> Fictional sample data</span></footer>
+          <footer class="dashboard-footer inventory-footer"><span>© 2026 KidoNest Admin</span><span>Product inventory <span class="footer-dot">·</span> Stock movement history</span></footer>
         </main>
       </div>
       <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
@@ -144,27 +144,29 @@
 
     <div class="modal-backdrop" id="adjustmentModal" hidden>
       <section class="product-modal adjustment-modal" role="dialog" aria-modal="true" aria-labelledby="adjustmentTitle">
-        <header class="product-modal-header"><div><h2 id="adjustmentTitle">Adjust stock</h2><p id="adjustmentSubtitle">Update fictional sample inventory.</p></div><button class="modal-close" type="button" data-close-adjustment aria-label="Close stock adjustment"><i data-lucide="x"></i></button></header>
+        <header class="product-modal-header"><div><h2 id="adjustmentTitle">Adjust stock</h2><p id="adjustmentSubtitle">Record an inventory adjustment.</p></div><button class="modal-close" type="button" data-close-adjustment aria-label="Close stock adjustment"><i data-lucide="x"></i></button></header>
         <form class="product-form" id="adjustmentForm" autocomplete="off" novalidate>
           <div class="adjustment-product-summary" id="adjustmentProductSummary"></div>
           <div class="product-form-grid">
-            <div class="form-field"><label for="adjustmentType">Adjustment type <span class="required-mark">*</span></label><select class="form-control" id="adjustmentType" name="type" required><option value="Increase">Increase stock</option><option value="Decrease">Decrease stock</option><option value="Set stock">Set stock to</option></select></div>
+            <div class="form-field"><label for="adjustmentType">Movement type <span class="required-mark">*</span></label><select class="form-control" id="adjustmentType" name="type" required><option value="IN">Stock in</option><option value="OUT">Stock out</option><option value="ADJUSTMENT">Set stock to</option></select></div>
             <div class="form-field"><label for="adjustmentQuantity" id="adjustmentQuantityLabel">Quantity to add <span class="required-mark">*</span></label><input class="form-control" id="adjustmentQuantity" name="quantity" type="number" min="0" step="1" inputmode="numeric" placeholder="Enter units" required><p class="field-hint" id="adjustmentQuantityHint">Enter a whole number greater than zero.</p></div>
             <div class="form-field"><label for="adjustmentReason">Reason <span class="required-mark">*</span></label><select class="form-control" id="adjustmentReason" name="reason" required><option value="">Choose a reason</option><option value="Received shipment">Received shipment</option><option value="Customer return">Customer return</option><option value="Damaged stock">Damaged stock</option><option value="Cycle count correction">Cycle count correction</option><option value="Other">Other</option></select></div>
-            <div class="form-field"><label for="adjustmentNote">Note</label><input class="form-control" id="adjustmentNote" name="note" type="text" maxlength="160" placeholder="Optional details"></div>
+            <div class="form-field"><label for="adjustmentReference">Reference</label><input class="form-control" id="adjustmentReference" name="reference" type="text" maxlength="100" placeholder="Optional document or reference ID"></div>
+            <div class="form-field"><label for="adjustmentThreshold">Low-stock threshold</label><input class="form-control" id="adjustmentThreshold" name="lowStockThreshold" type="number" min="0" max="2147483647" step="1" inputmode="numeric" placeholder="Leave unchanged"><p class="field-hint">Optional. Leave blank to keep the current threshold.</p></div>
+            <div class="form-field full-width"><label for="adjustmentNote">Note</label><input class="form-control" id="adjustmentNote" name="note" type="text" maxlength="500" placeholder="Optional details"></div>
             <div class="form-field full-width"><div class="stock-preview" aria-live="polite"><span>New stock level</span><strong id="newStockPreview">Enter a quantity to preview</strong></div></div>
           </div>
           <p class="form-feedback" id="adjustmentFeedback" role="alert" aria-live="polite"></p>
-          <div class="product-modal-footer"><span class="field-hint">Preview only · no server connection</span><div class="form-actions"><button class="secondary-button" type="button" data-close-adjustment>Cancel</button><button class="primary-button" type="submit"><i data-lucide="check"></i>Save adjustment</button></div></div>
+          <div class="product-modal-footer"><span class="field-hint">Stock movements are recorded with your admin account.</span><div class="form-actions"><button class="secondary-button" type="button" data-close-adjustment>Cancel</button><button class="primary-button" type="submit"><i data-lucide="check"></i>Save adjustment</button></div></div>
         </form>
       </section>
     </div>
 
     <div class="modal-backdrop" id="productHistoryModal" hidden>
       <section class="product-modal history-modal" role="dialog" aria-modal="true" aria-labelledby="productHistoryTitle">
-        <header class="product-modal-header"><div><h2 id="productHistoryTitle">Movement history</h2><p id="productHistorySubtitle">Sample stock activity for this product.</p></div><button class="modal-close" type="button" data-close-history aria-label="Close movement history"><i data-lucide="x"></i></button></header>
+        <header class="product-modal-header"><div><h2 id="productHistoryTitle">Movement history</h2><p id="productHistorySubtitle">Stock activity for this inventory item.</p></div><button class="modal-close" type="button" data-close-history aria-label="Close movement history"><i data-lucide="x"></i></button></header>
         <div class="history-modal-content" id="productHistoryContent"></div>
-        <footer class="product-modal-footer"><span class="field-hint">Preview only · no server connection</span><div class="form-actions"><button class="secondary-button" type="button" data-close-history>Close</button></div></footer>
+        <footer class="product-modal-footer"><span class="field-hint">Movement records are retained as inventory history.</span><div class="form-actions"><button class="secondary-button" type="button" data-close-history>Close</button></div></footer>
       </section>
     </div>
   </body>

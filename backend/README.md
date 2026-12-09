@@ -76,6 +76,14 @@ php tests/product_integration.php
 
 It creates temporary Admin/product fixtures and a test image, exercises authenticated CRUD and the published-only public API, and removes its fixtures afterward.
 
+Run the category API integration test against the same isolated local/test database with the API server running:
+
+```powershell
+php tests/category_integration.php
+```
+
+It creates uniquely named temporary categories, a product, and an Admin fixture; exercises category validation, hierarchy, product deletion protection, and active-only Storefront visibility; then removes those fixtures.
+
 ## Product catalogue
 
 The Admin Products page uses these authenticated endpoints:
@@ -88,13 +96,19 @@ The Admin Products page uses these authenticated endpoints:
 
 Write requests require the in-memory CSRF token returned by Admin auth in `X-CSRF-Token`. Product images are optional multipart uploads (up to five JPEG, PNG, WebP, or GIF files, 5 MB each). They are stored under the private `storage/products/` directory, not the public webroot. The web server/PHP account must be able to write to that directory. The API serves Admin images through authenticated routes.
 
+## Categories
+
+The Admin Categories page uses database-backed category records with optional one-level subcategories. Admin endpoints are `GET/POST /api/v1/admin/categories` and `GET/PATCH/DELETE /api/v1/admin/categories/{id}`; the public `GET /api/v1/store/categories` endpoint returns active categories only. A category assigned to a product or containing subcategories cannot be deleted. Products can be assigned only to active categories; published products in inactive categories are hidden from the public catalogue.
+
+The categories migration is forward-only. It seeds the existing standard category slugs, backfills any other product category slugs, widens `products.category_slug`, and adds a foreign key. Review the migration and take a database backup before applying it to an existing database.
+
 The Storefront reads published products from:
 
 - `GET /api/v1/store/products` (supports `page`, `limit`, `q`, and `category`)
 - `GET /api/v1/store/products/{slug}`
 - `GET /api/v1/store/media/{publicId}`
 
-Draft products and their images are not exposed through these public routes. Responses use the existing `{ "data": ... }` envelope. Product variants and variant inventory are not part of this phase, so the API returns an empty `variants` array.
+Draft products and their images are not exposed through these public routes. Responses use the existing `{ "data": ... }` envelope. Published product responses include active variants with `publicId`, `sizeLabel`, `colorName`, `optionValues`, effective `price`/`salePrice`, and `inStock`. Simple products without variant rows are represented by a single compatible public option. Inactive variants are not included in public responses.
 
 When developing locally, configure `window.KIDONEST_API_BASE_URL` for the Admin API origin (for example `http://127.0.0.1:8000`) and `window.KIDONEST_API_BASE` for the Storefront API base (for example `http://127.0.0.1:8000/api/v1`) before loading the respective scripts. Production deployments should route `/api/v1` to the backend and configure exact frontend origins in CORS.
 
@@ -112,7 +126,18 @@ Apply migrations (creates the Admin authentication, product catalogue, and migra
 php bin/migrate.php
 ```
 
-The Phase 2 migration creates `admin_users` and `admin_login_attempts`. The product catalogue migration creates `products` and `product_images` (with a cascading product-image foreign key). The runner also ensures `schema_migrations` exists and records applied migrations. There is no rollback command; MySQL/MariaDB DDL may auto-commit. Future migration files belong in `database/migrations/`, must be named `YYYYMMDDHHMMSS_lowercase_description.php`, and must return a callable that accepts a `PDO` instance. The callable should be idempotent where possible. Review and test schema changes before applying them.
+The Phase 2 migration creates `admin_users` and `admin_login_attempts`. The product catalogue migration creates `products` and `product_images` (with a cascading product-image foreign key). The Phase 6 migration adds product low-stock thresholds, product variants, a cross-catalog SKU registry, and append-only inventory movement records. Inventory adjustment writes lock the target stock row and run with their movement insert in one transaction; the `Idempotency-Key` header prevents duplicate stock changes. The runner also ensures `schema_migrations` exists and records applied migrations. There is no rollback command; MySQL/MariaDB DDL may auto-commit. Future migration files belong in `database/migrations/`, must be named `YYYYMMDDHHMMSS_lowercase_description.php`, and must return a callable that accepts a `PDO` instance. The callable should be idempotent where possible. Review and test schema changes before applying them.
+
+Authenticated Admin routes added for Phase 6:
+
+- `GET/POST /api/v1/admin/products/{productId}/variants`
+- `PATCH/DELETE /api/v1/admin/products/{productId}/variants/{variantId}`
+- `GET /api/v1/admin/inventory`
+- `GET /api/v1/admin/inventory/{product|variant}/{itemId}`
+- `GET /api/v1/admin/inventory/movements`
+- `POST /api/v1/admin/inventory/adjustments`
+
+Variant stock and low-stock thresholds are changed through Inventory Management; variant attribute edits cannot bypass the movement ledger. New opening stock is recorded when a product or variant is created with a non-zero quantity.
 
 ## cPanel deployment
 

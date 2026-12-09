@@ -20,12 +20,17 @@
   const productModal = document.getElementById("productModal");
   const detailsModal = document.getElementById("detailsModal");
   const productForm = document.getElementById("productForm");
+  const variantManagement = document.getElementById("variantManagement");
+  const variantList = document.getElementById("variantList");
+  const variantEditor = document.getElementById("variantEditor");
+  const variantFeedback = document.getElementById("variantFeedback");
   const productImages = document.getElementById("productImages");
   const imagePreviews = document.getElementById("imagePreviews");
   const formFeedback = document.getElementById("formFeedback");
   const toastRegion = document.getElementById("toastRegion");
   const pageSize = 5;
   const products = [];
+  const categories = [];
   let summary = { total: 0, published: 0, draft: 0, lowStock: 0 };
   let totalProducts = 0;
   let totalPages = 1;
@@ -37,6 +42,8 @@
   let detailsProductId = null;
   let temporaryImageUrls = [];
   let modalOpener = null;
+  let categoriesLoaded = false;
+  let editingVariantId = null;
 
   if (window.lucide) window.lucide.createIcons();
 
@@ -91,6 +98,67 @@
     document.getElementById("activeProductsValue").textContent = String(summary.published);
     document.getElementById("draftProductsValue").textContent = String(summary.draft);
     document.getElementById("lowStockProductsValue").textContent = String(summary.lowStock);
+  };
+
+  const setCategoryOptions = (currentSlug = "") => {
+    const filterValue = categoryFilter.value;
+    categoryFilter.replaceChildren(new Option("All categories", ""));
+    categories.forEach((category) => {
+      categoryFilter.add(new Option(category.name, category.slug));
+    });
+    categoryFilter.value = categories.some((category) => category.slug === filterValue)
+      ? filterValue
+      : "";
+
+    const productCategory = document.getElementById("productCategory");
+    productCategory.replaceChildren(new Option("Choose a category", ""));
+    categories
+      .filter((category) => category.status === "active")
+      .forEach((category) => {
+        productCategory.add(new Option(category.name, category.slug));
+      });
+    if (currentSlug && !categories.some(
+      (category) => category.slug === currentSlug && category.status === "active"
+    )) {
+      const currentCategory = categories.find((category) => category.slug === currentSlug);
+      if (currentCategory) {
+        productCategory.add(new Option(`${currentCategory.name} (inactive)`, currentCategory.slug));
+      }
+    }
+    productCategory.value = currentSlug;
+  };
+
+  const loadProductCategories = async () => {
+    const allCategories = [];
+    let page = 1;
+    let totalPages = 1;
+    try {
+      do {
+        const query = new URLSearchParams({ page: String(page), limit: "100" });
+        const response = await window.KidoNestAdminApi.request(`admin/categories?${query}`);
+        const result = await response.json();
+        if (!response.ok || !result?.data?.categories || !result.data.pagination) {
+          throw new Error(result?.error?.message || "Categories could not be loaded.");
+        }
+        allCategories.push(...result.data.categories);
+        totalPages = Number(result.data.pagination.totalPages || 1);
+        page += 1;
+      } while (page <= totalPages);
+
+      categories.splice(0, categories.length, ...allCategories);
+      categoriesLoaded = true;
+      document.getElementById("productCategoryHint").textContent =
+        "Only active categories can be assigned to new or updated products.";
+      setCategoryOptions();
+    } catch (error) {
+      const categoryField = document.getElementById("productCategory");
+      categoryField.replaceChildren(new Option("Categories unavailable", ""));
+      categoryField.disabled = true;
+      categoryFilter.disabled = true;
+      document.getElementById("productCategoryHint").textContent =
+        "Categories could not be loaded. Reload the page after the backend is available.";
+      showToast(error.message || "Categories could not be loaded.");
+    }
   };
 
   const formatPrice = (value) => `৳${new Intl.NumberFormat("en-BD", {
@@ -326,6 +394,80 @@
     temporaryImageUrls = [];
   };
 
+  const clearVariantEditor = () => {
+    editingVariantId = null;
+    variantEditor.hidden = true;
+    variantFeedback.textContent = "";
+    document.getElementById("variantSku").value = "";
+    document.getElementById("variantSize").value = "";
+    document.getElementById("variantColor").value = "";
+    document.getElementById("variantPrice").value = "";
+    document.getElementById("variantSalePrice").value = "";
+    document.getElementById("variantStock").value = "0";
+    document.getElementById("variantStock").disabled = false;
+    document.getElementById("variantStatus").value = "active";
+    document.getElementById("variantOptions").value = "{}";
+    document.getElementById("saveVariantButton").textContent = "Save variant";
+  };
+
+  const renderVariants = (product) => {
+    const variants = Array.isArray(product?.variants) ? product.variants : [];
+    variantList.replaceChildren();
+    document.getElementById("variantEmptyState").hidden = variants.length > 0;
+    variants.forEach((variant) => {
+      const card = makeElement("div", "variant-card");
+      const options = Object.entries(variant.optionValues || {})
+        .map(([name, value]) => `${name}: ${value}`);
+      const dimensions = [
+        variant.sizeLabel,
+        variant.colorName,
+        ...options
+      ].filter(Boolean).join(" · ") || "Variant";
+      const details = makeElement("div", "variant-card-details");
+      details.append(
+        makeElement("strong", "", `${variant.sku} · ${dimensions}`),
+        makeElement(
+          "small",
+          "",
+          `${variant.stock} in stock · ${variant.status} · ${formatPrice(variant.salePrice ?? variant.price)}`
+        )
+      );
+      const actions = makeElement("div", "variant-card-actions");
+      const editButton = makeElement("button", "secondary-button", "Edit");
+      editButton.type = "button";
+      editButton.dataset.variantAction = "edit";
+      editButton.dataset.variantId = String(variant.id);
+      const removeButton = makeElement("button", "secondary-button", "Remove");
+      removeButton.type = "button";
+      removeButton.dataset.variantAction = "delete";
+      removeButton.dataset.variantId = String(variant.id);
+      actions.append(editButton, removeButton);
+      card.append(details, actions);
+      variantList.append(card);
+    });
+  };
+
+  const refreshCurrentProduct = async () => {
+    const response = await window.KidoNestAdminApi.request(
+      `admin/products/${encodeURIComponent(currentEditId)}`
+    );
+    const result = await response.json();
+    if (!response.ok || !result?.data?.product) {
+      throw new Error(result?.error?.message || "Product details could not be refreshed.");
+    }
+    const refreshed = mapProduct(result.data.product);
+    const index = products.findIndex((product) => product.id === refreshed.id);
+    if (index >= 0) products[index] = refreshed;
+    render();
+    renderVariants(refreshed);
+    const stockField = document.getElementById("stockQuantity");
+    stockField.value = refreshed.baseStock ?? refreshed.stock;
+    stockField.disabled = refreshed.variants.length > 0;
+    document.getElementById("stockQuantityHint").textContent = refreshed.variants.length
+      ? "Variant inventory is managed in the Inventory page."
+      : "Set the available stock for this simple product.";
+  };
+
   const renderImagePreviews = (urls) => {
     imagePreviews.replaceChildren();
     urls.forEach((url, index) => {
@@ -349,6 +491,9 @@
       control.disabled = false;
       control.setCustomValidity("");
     });
+    variantManagement.hidden = true;
+    clearVariantEditor();
+    variantList.replaceChildren();
   };
 
   const closeProductModal = () => {
@@ -361,8 +506,10 @@
 
   const openProductModal = (product, opener) => {
     resetProductForm();
+    if (categoriesLoaded) setCategoryOptions(product?.categorySlug || "");
     modalOpener = opener || document.activeElement;
     currentEditId = product ? product.id : null;
+    variantManagement.hidden = !product;
     document.getElementById("productModalTitle").textContent = product ? "Edit product" : "Add new product";
     document.getElementById("productModalSubtitle").textContent = product
       ? "Update this product catalogue item."
@@ -377,12 +524,17 @@
       document.getElementById("productCategory").value = product.categorySlug;
       document.getElementById("regularPrice").value = product.regularPrice;
       document.getElementById("salePrice").value = product.salePrice ?? "";
-      document.getElementById("stockQuantity").value = product.stock;
+      document.getElementById("stockQuantity").value = product.baseStock ?? product.stock;
+      document.getElementById("stockQuantity").disabled = product.variants.length > 0;
+      document.getElementById("stockQuantityHint").textContent = product.variants.length
+        ? "Variant inventory is managed in the Inventory page."
+        : "Set the available stock for this simple product.";
       document.getElementById("productStatus").value = product.status;
       document.getElementById("shortDescription").value = product.shortDescription;
       document.getElementById("fullDescription").value = product.description;
       document.getElementById("featuredProduct").checked = product.featured;
       renderImagePreviews(product.images);
+      renderVariants(product);
     }
 
     productModal.hidden = false;
@@ -566,6 +718,130 @@
     document.getElementById("salePrice").setCustomValidity("");
   });
 
+  document.getElementById("addVariantButton").addEventListener("click", () => {
+    clearVariantEditor();
+    variantEditor.hidden = false;
+    document.getElementById("variantSku").focus();
+  });
+
+  document.getElementById("cancelVariantButton").addEventListener("click", clearVariantEditor);
+
+  document.getElementById("saveVariantButton").addEventListener("click", async (event) => {
+    if (!currentEditId) return;
+    const skuField = document.getElementById("variantSku");
+    const optionsField = document.getElementById("variantOptions");
+    variantFeedback.textContent = "";
+    skuField.setCustomValidity(skuField.value.trim() ? "" : "Enter a variant SKU.");
+    if (!skuField.reportValidity()) return;
+
+    let optionValues;
+    try {
+      optionValues = JSON.parse(optionsField.value.trim() || "{}");
+      if (!optionValues || Array.isArray(optionValues) || typeof optionValues !== "object") {
+        throw new Error("Additional options must be a JSON object.");
+      }
+    } catch (error) {
+      variantFeedback.textContent = error.message || "Additional options must be valid JSON.";
+      optionsField.focus();
+      return;
+    }
+
+    const payload = {
+      sku: skuField.value.trim().toUpperCase(),
+      sizeLabel: document.getElementById("variantSize").value.trim(),
+      colorName: document.getElementById("variantColor").value.trim(),
+      optionValues,
+      price: document.getElementById("variantPrice").value === ""
+        ? null
+        : Number(document.getElementById("variantPrice").value),
+      salePrice: document.getElementById("variantSalePrice").value === ""
+        ? null
+        : Number(document.getElementById("variantSalePrice").value),
+      status: document.getElementById("variantStatus").value
+    };
+    if (!editingVariantId) {
+      payload.stock = Number(document.getElementById("variantStock").value);
+    }
+    const saveButton = event.currentTarget;
+    const wasEditing = Boolean(editingVariantId);
+    saveButton.disabled = true;
+    try {
+      const variantPath = `admin/products/${encodeURIComponent(currentEditId)}/variants`;
+      const response = await window.KidoNestAdminApi.request(
+        editingVariantId
+          ? `${variantPath}/${encodeURIComponent(editingVariantId)}`
+          : variantPath,
+        {
+          method: editingVariantId ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        }
+      );
+      const result = await response.json();
+      if (!response.ok || !result?.data?.variant) {
+        throw new Error(result?.error?.message || "The variant could not be saved.");
+      }
+      await refreshCurrentProduct();
+      clearVariantEditor();
+      showToast(wasEditing ? "Variant updated." : "Variant created.");
+    } catch (error) {
+      variantFeedback.textContent = error.message || "The variant could not be saved.";
+    } finally {
+      saveButton.disabled = false;
+    }
+  });
+
+  variantList.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-variant-action]");
+    if (!button || !currentEditId) return;
+    const product = products.find((item) => item.id === currentEditId);
+    const variantId = Number(button.dataset.variantId);
+    const variant = product?.variants.find((item) => Number(item.id) === variantId);
+    if (!variant) return;
+
+    if (button.dataset.variantAction === "edit") {
+      clearVariantEditor();
+      editingVariantId = variantId;
+      document.getElementById("variantSku").value = variant.sku;
+      document.getElementById("variantSize").value = variant.sizeLabel;
+      document.getElementById("variantColor").value = variant.colorName;
+      document.getElementById("variantPrice").value = variant.priceOverride ?? "";
+      document.getElementById("variantSalePrice").value = variant.salePriceOverride ?? "";
+      document.getElementById("variantStock").value = variant.stock;
+      document.getElementById("variantStock").disabled = true;
+      document.getElementById("variantStatus").value = variant.status;
+      document.getElementById("variantOptions").value = JSON.stringify(
+        Array.isArray(variant.optionValues) && variant.optionValues.length === 0
+          ? {}
+          : variant.optionValues || {},
+        null,
+        2
+      );
+      document.getElementById("saveVariantButton").textContent = "Save changes";
+      variantEditor.hidden = false;
+      document.getElementById("variantSku").focus();
+      return;
+    }
+
+    if (!window.confirm(`Remove variant ${variant.sku}?`)) return;
+    button.disabled = true;
+    try {
+      const response = await window.KidoNestAdminApi.request(
+        `admin/products/${encodeURIComponent(currentEditId)}/variants/${encodeURIComponent(variantId)}`,
+        { method: "DELETE" }
+      );
+      const result = await response.json();
+      if (!response.ok || !result?.data?.deleted) {
+        throw new Error(result?.error?.message || "The variant could not be removed.");
+      }
+      await refreshCurrentProduct();
+      showToast("Variant removed.");
+    } catch (error) {
+      button.disabled = false;
+      showToast(error.message || "The variant could not be removed.");
+    }
+  });
+
   productForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const nameField = document.getElementById("productName");
@@ -747,5 +1023,5 @@
     });
   }
 
-  loadProducts();
+  loadProductCategories().then(loadProducts);
 })();

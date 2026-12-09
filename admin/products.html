@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="assets/css/admin.css">
     <link rel="stylesheet" href="assets/css/login.css">
     <link rel="stylesheet" href="assets/css/overlays.css">
+    <link rel="stylesheet" href="assets/css/product-variants.css">
     <script>document.documentElement.dataset.adminAuth = "checking";</script>
     <script src="assets/js/auth.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -175,7 +176,7 @@
               <div class="product-result-label"><strong id="productResultCount">0</strong> products</div>
               <div class="product-filters" aria-label="Filter products">
                 <label class="product-filter"><i data-lucide="shapes"></i><select id="categoryFilter" aria-label="Filter by category">
-                  <option value="">All categories</option><option value="boys">Boys</option><option value="girls">Girls</option><option value="baby">Baby</option><option value="new-in">New In</option>
+                  <option value="">All categories</option>
                 </select></label>
                 <label class="product-filter"><i data-lucide="list-filter"></i><select id="statusFilter" aria-label="Filter by product status">
                   <option value="">All statuses</option><option value="published">Published</option><option value="draft">Draft</option>
@@ -225,8 +226,9 @@
             <div class="form-field">
               <label for="productCategory">Category <span class="required-mark">*</span></label>
               <select class="form-control" id="productCategory" name="category" required>
-                <option value="">Choose a category</option><option value="boys">Boys</option><option value="girls">Girls</option><option value="baby">Baby</option><option value="new-in">New In</option>
+                <option value="">Loading categories…</option>
               </select>
+              <p class="field-hint" id="productCategoryHint" aria-live="polite">Loading active categories from the backend.</p>
             </div>
             <div class="form-field">
               <label for="regularPrice">Regular price <span class="required-mark">*</span></label>
@@ -240,6 +242,7 @@
             <div class="form-field">
               <label for="stockQuantity">Stock quantity <span class="required-mark">*</span></label>
               <input class="form-control" id="stockQuantity" name="stock" type="number" autocomplete="off" min="0" step="1" placeholder="0" required>
+              <p class="field-hint" id="stockQuantityHint">Set the available stock for this simple product.</p>
             </div>
             <div class="form-field">
               <label for="productStatus">Product status <span class="required-mark">*</span></label>
@@ -273,6 +276,28 @@
                 </label>
               </div>
             </div>
+            <section class="form-field full-width" id="variantManagement" hidden aria-labelledby="variantManagementTitle">
+              <div class="panel-heading">
+                <div><h3 id="variantManagementTitle">Product variants</h3><p>Manage size, color, and other options. Variant SKUs and stock are tracked separately.</p></div>
+                <button class="secondary-button" id="addVariantButton" type="button"><i data-lucide="plus"></i>Add variant</button>
+              </div>
+              <div id="variantList" aria-live="polite"></div>
+              <p class="field-hint" id="variantEmptyState">Save the product first, then add its variants here.</p>
+              <div class="form-field full-width" id="variantEditor" hidden>
+                <div class="product-form-grid">
+                  <div class="form-field"><label for="variantSku">Variant SKU <span class="required-mark">*</span></label><input class="form-control" id="variantSku" type="text" maxlength="32" autocomplete="off" placeholder="e.g. KN-TEE-RED-2Y"></div>
+                  <div class="form-field"><label for="variantSize">Size</label><input class="form-control" id="variantSize" type="text" maxlength="40" autocomplete="off" placeholder="e.g. 2Y"></div>
+                  <div class="form-field"><label for="variantColor">Color</label><input class="form-control" id="variantColor" type="text" maxlength="60" autocomplete="off" placeholder="e.g. Sage"></div>
+                  <div class="form-field"><label for="variantPrice">Price override</label><input class="form-control" id="variantPrice" type="number" min="0.01" step="0.01" placeholder="Use product price"></div>
+                  <div class="form-field"><label for="variantSalePrice">Sale price override</label><input class="form-control" id="variantSalePrice" type="number" min="0.01" step="0.01" placeholder="Use product sale price"></div>
+                  <div class="form-field"><label for="variantStock">Opening stock</label><input class="form-control" id="variantStock" type="number" min="0" max="2147483647" step="1" value="0"><p class="field-hint">Only used when creating a variant. Later changes are recorded in Inventory.</p></div>
+                  <div class="form-field"><label for="variantStatus">Status</label><select class="form-control" id="variantStatus"><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
+                  <div class="form-field full-width"><label for="variantOptions">Additional options (JSON object)</label><textarea class="form-control" id="variantOptions" rows="2" maxlength="1000" placeholder='{"Material":"Cotton"}'></textarea><p class="field-hint">Optional extra dimensions, such as material. Size and color have dedicated fields.</p></div>
+                </div>
+                <p class="form-feedback" id="variantFeedback" role="alert" aria-live="polite"></p>
+                <div class="form-actions"><button class="secondary-button" id="cancelVariantButton" type="button">Cancel</button><button class="primary-button" id="saveVariantButton" type="button">Save variant</button></div>
+              </div>
+            </section>
           </div>
           <p class="form-feedback" id="formFeedback" role="alert" aria-live="polite"></p>
           <div class="product-modal-footer">

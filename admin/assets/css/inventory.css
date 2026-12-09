@@ -32,6 +32,7 @@
 .inventory-category { color: #716e72; }
 .inventory-stock { color: #57545a; font-size: 10px; font-weight: 700; }
 .inventory-stock-unit { margin-left: 4px; color: #a09da0; font-size: 8px; }
+.inventory-threshold { color: #716e72; font-variant-numeric: tabular-nums; }
 .stock-status { display: inline-flex; align-items: center; gap: 5px; padding: 5px 7px; border-radius: 5px; font-size: 8px; font-weight: 600; }
 .stock-status::before { width: 5px; height: 5px; border-radius: 50%; background: currentColor; content: ""; }
 .stock-status.in-stock { background: #eaf4ef; color: #498268; }
@@ -59,12 +60,18 @@
 .movement-type.increase { color: #498268; }
 .movement-type.decrease { color: #a95543; }
 .movement-type.set { color: #8174b3; }
+.movement-type.in { color: #498268; }
+.movement-type.out { color: #a95543; }
+.movement-type.adjustment { color: #8174b3; }
 .movement-type svg { width: 12px; height: 12px; }
+.movement-product-name { display: block; color: #555257; font-weight: 600; }
+.movement-product-sku { display: block; margin-top: 3px; color: #a09da0; font-size: 8px; }
 .movement-change { font-weight: 700; }
 .movement-change.positive { color: #498268; }
 .movement-change.negative { color: #a95543; }
 .movement-reason { max-width: 260px; overflow: hidden; color: #777379; text-overflow: ellipsis; }
 .movement-reason small { display: block; margin-top: 3px; color: #a09da0; font-size: 8px; }
+.movement-note { max-width: 280px; overflow-wrap: anywhere; color: #777379; }
 .movement-empty { padding: 25px; color: #8d8a8e; font-size: 10px; text-align: center; }
 .inventory-footer { padding-top: 15px; }
 .adjustment-modal { width: min(100%, 590px); }
@@ -99,6 +106,7 @@
   .inventory-summary-grid .summary-label { font-size: 9px; }
   .inventory-summary-grid .summary-value { font-size: 20px; }
   .inventory-summary-grid .inventory-value { font-size: 18px; }
+  .inventory-summary-grid .summary-foot { white-space: normal; overflow-wrap: anywhere; }
   .inventory-toolbar { align-items: stretch; gap: 9px; padding: 12px 10px; }
   .inventory-result-label { padding-top: 5px; }
   .inventory-filters { justify-content: flex-start; gap: 6px; }

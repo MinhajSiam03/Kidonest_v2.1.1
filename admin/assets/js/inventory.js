@@ -23,34 +23,14 @@
   const adjustmentType = document.getElementById("adjustmentType");
   const adjustmentQuantity = document.getElementById("adjustmentQuantity");
   const toastRegion = document.getElementById("toastRegion");
-  const pageSize = 6;
-
-  const products = [
-    { id: "sample-101", name: "Everyday Explorer Tee", sku: "KN-BOY-104", category: "Boys", stock: 34, price: 24, image: "../assets/kids-boys.jpg" },
-    { id: "sample-102", name: "Sunny Days Cotton Dress", sku: "KN-GIR-208", category: "Girls", stock: 18, price: 36, image: "../assets/kids-girls.jpg" },
-    { id: "sample-103", name: "Cloud-Knit Baby Romper", sku: "KN-BAB-031", category: "Baby", stock: 6, price: 29, image: "../assets/kids-little.jpg" },
-    { id: "sample-104", name: "Star Print Play Set", sku: "KN-NEW-317", category: "New In", stock: 27, price: 42, image: "../assets/kids-play.jpg" },
-    { id: "sample-105", name: "Little Trail Joggers", sku: "KN-BOY-119", category: "Boys", stock: 0, price: 32, image: "../assets/kids-boys.jpg" },
-    { id: "sample-106", name: "Petal Pocket Tunic", sku: "KN-GIR-226", category: "Girls", stock: 41, price: 34, image: "../assets/kids-girls.jpg" },
-    { id: "sample-107", name: "Soft Start Muslin Wraps", sku: "KN-BAB-046", category: "Baby", stock: 8, price: 26, image: "../assets/kids-little.jpg" },
-    { id: "sample-108", name: "Weekend Play Overalls", sku: "KN-NEW-329", category: "New In", stock: 13, price: 48, image: "../assets/kids-play.jpg" },
-    { id: "sample-109", name: "Tiny Meadow Leggings", sku: "KN-GIR-241", category: "Girls", stock: 56, price: 21, image: "../assets/kids-girls.jpg" },
-    { id: "sample-110", name: "First Steps Ribbed Bodysuit", sku: "KN-BAB-057", category: "Baby", stock: 22, price: 19, image: "../assets/kids-little.jpg" },
-    { id: "sample-111", name: "Fresh Start Hoodie", sku: "KN-NEW-344", category: "New In", stock: 3, price: 45, image: "../assets/kids-play.jpg" },
-    { id: "sample-112", name: "Pocketful of Sunshine Shorts", sku: "KN-BOY-138", category: "Boys", stock: 29, price: 25, image: "../assets/kids-boys.jpg" }
-  ];
-
-  const movements = [
-    { id: "move-501", productId: "sample-101", type: "Increase", before: 22, after: 34, reason: "Received shipment", note: "Autumn basics restock", date: "2026-12-04T10:15:00" },
-    { id: "move-502", productId: "sample-107", type: "Decrease", before: 12, after: 8, reason: "Damaged stock", note: "Four wraps removed after inspection", date: "2026-12-03T14:40:00" },
-    { id: "move-503", productId: "sample-103", type: "Increase", before: 0, after: 6, reason: "Customer return", note: "Returned units passed quality check", date: "2026-12-02T11:05:00" },
-    { id: "move-504", productId: "sample-111", type: "Set stock", before: 5, after: 3, reason: "Cycle count correction", note: "Shelf count updated", date: "2026-12-01T09:30:00" },
-    { id: "move-505", productId: "sample-105", type: "Decrease", before: 2, after: 0, reason: "Damaged stock", note: "Sample write-off", date: "2026-11-30T16:20:00" }
-  ];
-
+  const pageSize = 10;
+  let items = [];
   let currentPage = 1;
-  let currentProductId = null;
+  let totalPages = 1;
+  let currentItem = null;
   let modalOpener = null;
+  let searchTimer = 0;
+  let requestSequence = 0;
 
   if (window.lucide) window.lucide.createIcons();
 
@@ -59,18 +39,6 @@
     if (className) element.className = className;
     if (text !== undefined) element.textContent = text;
     return element;
-  };
-
-  const makeIconButton = (action, label, icon, extraClass) => {
-    const button = makeElement("button", `product-action-button${extraClass ? ` ${extraClass}` : ""}`);
-    button.type = "button";
-    button.dataset.action = action;
-    button.setAttribute("aria-label", label);
-    button.title = label;
-    const iconElement = makeElement("i");
-    iconElement.setAttribute("data-lucide", icon);
-    button.append(iconElement);
-    return button;
   };
 
   const showToast = (message) => {
@@ -88,7 +56,8 @@
     popovers.forEach((popover) => {
       if (popover !== except && !popover.hidden) {
         popover.hidden = true;
-        (popover === notificationMenu ? notificationToggle : profileToggle).setAttribute("aria-expanded", "false");
+        (popover === notificationMenu ? notificationToggle : profileToggle)
+          .setAttribute("aria-expanded", "false");
       }
     });
   };
@@ -99,330 +68,384 @@
     mobileMenuToggle.setAttribute("aria-label", "Open navigation menu");
   };
 
-  const stockState = (stock) => {
-    if (stock === 0) return "out-of-stock";
-    if (stock <= 10) return "low-stock";
-    return "in-stock";
-  };
+  const formatMoney = (value) => `৳${new Intl.NumberFormat("en-BD", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(Number(value || 0))}`;
 
-  const stockLabel = (stock) => {
-    const state = stockState(stock);
-    if (state === "out-of-stock") return "Out of stock";
-    if (state === "low-stock") return "Low stock";
-    return "In stock";
-  };
-
-  const formatMoney = (value) => `$${Number(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-  const formatDate = (dateString) => new Date(dateString).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric"
+  const formatDateTime = (dateString) => new Date(dateString).toLocaleString("en-BD", {
+    dateStyle: "medium",
+    timeStyle: "short"
   });
 
-  const formatDateTime = (dateString) => new Date(dateString).toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit"
-  });
-
-  const getProduct = (id) => products.find((product) => product.id === id);
-
-  const getProductMovements = (productId) => movements
-    .filter((movement) => movement.productId === productId)
-    .sort((a, b) => b.date.localeCompare(a.date));
-
-  const updateSummary = () => {
-    const totalStock = products.reduce((sum, product) => sum + product.stock, 0);
-    const lowStock = products.filter((product) => product.stock > 0 && product.stock <= 10).length;
-    const outOfStock = products.filter((product) => product.stock === 0).length;
-    const inventoryValue = products.reduce((sum, product) => sum + product.stock * product.price, 0);
-    document.getElementById("totalStockValue").textContent = totalStock.toLocaleString("en-US");
-    document.getElementById("lowStockValue").textContent = String(lowStock);
-    document.getElementById("outOfStockValue").textContent = String(outOfStock);
-    document.getElementById("inventoryValue").textContent = formatMoney(inventoryValue);
+  const apiJson = async (path, options) => {
+    const response = await window.KidoNestAdminApi.request(path, options);
+    let result;
+    try {
+      result = await response.json();
+    } catch {
+      throw new Error("The server returned an unreadable response.");
+    }
+    if (!response.ok || !result?.data) {
+      throw new Error(result?.error?.message || "The inventory request could not be completed.");
+    }
+    return result.data;
   };
 
-  const getFilteredProducts = () => {
-    const query = inventorySearch.value.trim().toLowerCase();
-    const category = categoryFilter.value;
-    const status = statusFilter.value;
-    const filtered = products.filter((product) => {
-      const matchesQuery = !query || product.name.toLowerCase().includes(query) || product.sku.toLowerCase().includes(query);
-      const matchesCategory = !category || product.category === category;
-      const matchesStatus = !status || stockState(product.stock) === status;
-      return matchesQuery && matchesCategory && matchesStatus;
-    });
-    const sorters = {
-      "name-asc": (a, b) => a.name.localeCompare(b.name),
-      "name-desc": (a, b) => b.name.localeCompare(a.name),
-      "stock-asc": (a, b) => a.stock - b.stock,
-      "stock-desc": (a, b) => b.stock - a.stock,
-      "value-desc": (a, b) => b.stock * b.price - a.stock * a.price,
-      "value-asc": (a, b) => a.stock * a.price - b.stock * b.price
-    };
-    filtered.sort(sorters[inventorySort.value] || sorters["name-asc"]);
-    return filtered;
-  };
-
-  const renderProductRow = (product) => {
+  const setLoadingRow = (message) => {
+    inventoryTableBody.replaceChildren();
     const row = makeElement("tr");
-    row.dataset.productId = product.id;
+    const cell = makeElement("td");
+    cell.colSpan = 7;
+    cell.append(makeElement("div", "product-empty-state", message));
+    row.append(cell);
+    inventoryTableBody.append(row);
+  };
+
+  const stockLabel = (state) => ({
+    "in-stock": "In stock",
+    "low-stock": "Low stock",
+    "out-of-stock": "Out of stock"
+  }[state] || "Unknown");
+
+  const renderItem = (item) => {
+    const row = makeElement("tr");
+    row.dataset.itemType = item.itemType;
+    row.dataset.itemId = String(item.itemId);
 
     const productCell = makeElement("td");
     const productWrap = makeElement("div", "inventory-product");
-    const image = makeElement("img", "inventory-product-image");
-    image.src = product.image;
-    image.alt = "";
-    image.loading = "lazy";
-    image.addEventListener("error", () => {
-      const placeholder = makeElement("span", "table-product-placeholder");
-      image.replaceWith(placeholder);
-    }, { once: true });
-    const productCopy = makeElement("span", "inventory-product-copy");
-    productCopy.append(makeElement("strong", "", product.name), makeElement("small", "", formatMoney(product.price)));
-    productWrap.append(image, productCopy);
+    const placeholder = makeElement("span", "table-product-placeholder");
+    const copy = makeElement("span", "inventory-product-copy");
+    copy.append(makeElement("strong", "", item.productName));
+    const description = [
+      item.itemType === "variant" ? "Variant" : "Simple product",
+      item.sizeLabel,
+      item.colorName
+    ].filter(Boolean).join(" · ");
+    copy.append(makeElement("small", "", description));
+    productWrap.append(placeholder, copy);
     productCell.append(productWrap);
 
     const skuCell = makeElement("td");
-    skuCell.append(makeElement("span", "inventory-sku", product.sku));
-    const categoryCell = makeElement("td", "inventory-category", product.category);
+    skuCell.append(makeElement("span", "inventory-sku", item.sku));
+    const categoryCell = makeElement("td", "inventory-category", item.categoryName);
     const stockCell = makeElement("td");
-    stockCell.append(makeElement("span", "inventory-stock", String(product.stock)), makeElement("span", "inventory-stock-unit", "units"));
+    stockCell.append(
+      makeElement("span", "inventory-stock", String(item.stock)),
+      makeElement("span", "inventory-stock-unit", "units")
+    );
+    const thresholdCell = makeElement("td", "inventory-threshold", String(item.lowStockThreshold));
     const statusCell = makeElement("td");
-    statusCell.append(makeElement("span", `stock-status ${stockState(product.stock)}`, stockLabel(product.stock)));
+    statusCell.append(makeElement(
+      "span",
+      `stock-status ${item.stockStatus}`,
+      stockLabel(item.stockStatus)
+    ));
+
     const actionsCell = makeElement("td");
     const actions = makeElement("span", "inventory-actions");
-    const adjustButton = makeIconButton("adjust", `Adjust stock for ${product.name}`, "sliders-horizontal", "adjust-action");
-    adjustButton.append(makeElement("span", "", "Adjust"));
-    actions.append(adjustButton, makeIconButton("history", `View stock history for ${product.name}`, "history"));
+    const adjustButton = makeElement("button", "product-action-button adjust-action");
+    adjustButton.type = "button";
+    adjustButton.dataset.action = "adjust";
+    adjustButton.setAttribute("aria-label", `Adjust stock for ${item.productName} (${item.sku})`);
+    adjustButton.title = "Adjust stock";
+    const adjustIcon = makeElement("i");
+    adjustIcon.setAttribute("data-lucide", "sliders-horizontal");
+    adjustButton.append(adjustIcon, makeElement("span", "", "Adjust"));
+    const historyButton = makeElement("button", "product-action-button");
+    historyButton.type = "button";
+    historyButton.dataset.action = "history";
+    historyButton.setAttribute("aria-label", `View stock history for ${item.sku}`);
+    historyButton.title = "View stock history";
+    const historyIcon = makeElement("i");
+    historyIcon.setAttribute("data-lucide", "history");
+    historyButton.append(historyIcon);
+    actions.append(adjustButton, historyButton);
     actionsCell.append(actions);
-    row.append(productCell, skuCell, categoryCell, stockCell, statusCell, actionsCell);
+    row.append(productCell, skuCell, categoryCell, stockCell, thresholdCell, statusCell, actionsCell);
     return row;
   };
 
-  const renderPagination = (totalItems, totalPages) => {
+  const renderPagination = (pagination) => {
     inventoryPagination.replaceChildren();
     const addButton = (label, page, disabled, ariaLabel) => {
       const button = makeElement("button", "pagination-button", label);
       button.type = "button";
       button.disabled = disabled;
       button.setAttribute("aria-label", ariaLabel);
-      if (page === currentPage && label !== "‹" && label !== "›") button.setAttribute("aria-current", "page");
+      if (page === currentPage && label !== "‹" && label !== "›") {
+        button.setAttribute("aria-current", "page");
+      }
       button.addEventListener("click", () => {
         currentPage = page;
-        render();
+        loadInventory();
       });
       inventoryPagination.append(button);
     };
     addButton("‹", Math.max(1, currentPage - 1), currentPage <= 1, "Previous page");
-    for (let page = 1; page <= totalPages; page += 1) addButton(String(page), page, false, `Page ${page}`);
-    addButton("›", Math.min(totalPages || 1, currentPage + 1), currentPage >= totalPages, "Next page");
-    const start = totalItems ? (currentPage - 1) * pageSize + 1 : 0;
-    const end = Math.min(currentPage * pageSize, totalItems);
-    document.getElementById("inventoryPageCount").textContent = totalItems
-      ? `Showing ${start}–${end} of ${totalItems} products`
-      : "No products to show";
-    if (window.lucide) window.lucide.createIcons({ nodes: [inventoryPagination] });
-  };
-
-  const renderMovementRows = (items, container, includeProduct) => {
-    container.replaceChildren();
-    items.forEach((movement) => {
-      const product = getProduct(movement.productId);
-      if (!product) return;
-      const row = makeElement("tr");
-      row.dataset.movementId = movement.id;
-      row.append(makeElement("td", "movement-date", formatDate(movement.date)));
-      if (includeProduct) row.append(makeElement("td", "movement-product", product.name));
-      const typeCell = makeElement("td");
-      const type = makeElement("span", `movement-type ${movement.type === "Increase" ? "increase" : movement.type === "Decrease" ? "decrease" : "set"}`);
-      const icon = makeElement("i");
-      icon.setAttribute("data-lucide", movement.type === "Increase" ? "arrow-up-right" : movement.type === "Decrease" ? "arrow-down-right" : "equal");
-      type.append(icon, document.createTextNode(movement.type));
-      typeCell.append(type);
-      const change = movement.type === "Set stock"
-        ? `${movement.before} → ${movement.after}`
-        : `${movement.after > movement.before ? "+" : "−"}${Math.abs(movement.after - movement.before)}`;
-      const changeCell = makeElement("td");
-      changeCell.append(makeElement("span", `movement-change ${movement.after >= movement.before ? "positive" : "negative"}`, change));
-      const reasonCell = makeElement("td");
-      const reason = makeElement("span", "movement-reason");
-      reason.append(document.createTextNode(movement.reason));
-      if (movement.note) reason.append(makeElement("small", "", movement.note));
-      reasonCell.append(reason);
-      row.append(typeCell, changeCell, reasonCell);
-      container.append(row);
-    });
-    if (window.lucide) window.lucide.createIcons({ nodes: [container] });
-  };
-
-  const renderMovementHistory = () => {
-    const recent = [...movements].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
-    document.getElementById("movementCount").textContent = `${movements.length} movement${movements.length === 1 ? "" : "s"}`;
-    if (!recent.length) {
-      const row = makeElement("tr");
-      const cell = makeElement("td", "movement-empty", "No inventory movements recorded yet.");
-      cell.colSpan = 5;
-      row.append(cell);
-      document.getElementById("movementHistoryBody").replaceChildren(row);
-      return;
+    const first = Math.max(1, currentPage - 2);
+    const last = Math.min(totalPages, first + 4);
+    for (let page = first; page <= last; page += 1) {
+      addButton(String(page), page, page === currentPage, `Page ${page}`);
     }
-    renderMovementRows(recent, document.getElementById("movementHistoryBody"), true);
+    addButton("›", Math.min(totalPages, currentPage + 1), currentPage >= totalPages, "Next page");
+    document.getElementById("inventoryPageCount").textContent =
+      pagination.total === 0
+        ? "No inventory items found"
+        : `Showing ${(currentPage - 1) * pageSize + 1}–${Math.min(
+          currentPage * pageSize,
+          pagination.total
+        )} of ${pagination.total}`;
   };
 
-  const render = () => {
-    updateSummary();
-    const filtered = getFilteredProducts();
-    const totalPages = Math.ceil(filtered.length / pageSize);
-    currentPage = totalPages ? Math.min(currentPage, totalPages) : 1;
-    const pageProducts = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-    document.getElementById("inventoryResultCount").textContent = String(filtered.length);
+  const render = (data) => {
+    items = data.items || [];
+    const summary = data.summary || {};
+    document.getElementById("totalStockValue").textContent =
+      Number(summary.totalStock || 0).toLocaleString("en-BD");
+    document.getElementById("lowStockValue").textContent = String(summary.lowStock || 0);
+    document.getElementById("outOfStockValue").textContent = String(summary.outOfStock || 0);
+    document.getElementById("inventoryValue").textContent = formatMoney(summary.inventoryValue);
+    document.getElementById("inventoryResultCount").textContent =
+      Number(data.pagination?.total || 0).toLocaleString("en-BD");
+    currentPage = Number(data.pagination?.page || 1);
+    totalPages = Math.max(1, Number(data.pagination?.totalPages || 1));
     inventoryTableBody.replaceChildren();
-    if (filtered.length) {
-      pageProducts.forEach((product) => inventoryTableBody.append(renderProductRow(product)));
+    if (items.length === 0) {
+      setLoadingRow("No inventory matches these filters.");
     } else {
-      const row = makeElement("tr");
-      const cell = makeElement("td");
-      cell.colSpan = 6;
-      const empty = makeElement("div", "inventory-empty");
-      empty.append(makeElement("strong", "", "No products match your search"), makeElement("p", "", "Try changing the filters or searching with a different name or SKU."));
-      const clearButton = makeElement("button", "secondary-button", "Clear filters");
-      clearButton.type = "button";
-      clearButton.dataset.action = "clear-filters";
-      empty.append(clearButton);
-      cell.append(empty);
-      row.append(cell);
-      inventoryTableBody.append(row);
+      items.forEach((item) => inventoryTableBody.append(renderItem(item)));
     }
-    renderPagination(filtered.length, totalPages);
-    renderMovementHistory();
+    renderPagination(data.pagination || { total: 0 });
     if (window.lucide) window.lucide.createIcons({ nodes: [inventoryTableBody] });
   };
 
-  const updateAdjustmentPreview = () => {
-    const product = getProduct(currentProductId);
-    const preview = document.getElementById("newStockPreview");
-    const previewWrap = preview.closest(".stock-preview");
-    const value = adjustmentQuantity.value === "" ? NaN : Number(adjustmentQuantity.value);
-    if (!product || !Number.isInteger(value) || value < 0) {
-      preview.textContent = "Enter a quantity to preview";
-      previewWrap.classList.remove("invalid");
+  const loadInventory = async () => {
+    const requestId = ++requestSequence;
+    const query = new URLSearchParams({
+      page: String(currentPage),
+      limit: String(pageSize),
+      q: inventorySearch.value.trim(),
+      category: categoryFilter.value,
+      status: statusFilter.value,
+      sort: inventorySort.value
+    });
+    inventoryTableBody.setAttribute("aria-busy", "true");
+    try {
+      const data = await apiJson(`admin/inventory?${query}`);
+      if (requestId === requestSequence) render(data);
+    } catch (error) {
+      if (requestId !== requestSequence) return;
+      setLoadingRow(error.message || "Inventory could not be loaded.");
+      document.getElementById("inventoryPageCount").textContent = "";
+      inventoryPagination.replaceChildren();
+      showToast(error.message || "Inventory could not be loaded.");
+    } finally {
+      if (requestId === requestSequence) inventoryTableBody.removeAttribute("aria-busy");
+    }
+  };
+
+  const loadCategories = async () => {
+    const categories = [];
+    let page = 1;
+    let totalPages = 1;
+    do {
+      const result = await apiJson(`admin/categories?page=${page}&limit=100`);
+      categories.push(...(result.categories || []));
+      totalPages = Number(result.pagination?.totalPages || 1);
+      page += 1;
+    } while (page <= totalPages);
+    categories.forEach((category) => {
+      categoryFilter.add(new Option(category.name, category.slug));
+    });
+  };
+
+  const loadRecentMovements = async () => {
+    const result = await apiJson("admin/inventory/movements?page=1&limit=8");
+    renderMovements(result.movements || [], document.getElementById("movementHistoryBody"));
+    document.getElementById("movementCount").textContent =
+      `${result.pagination?.total || 0} movements`;
+  };
+
+  const renderMovements = (movements, target) => {
+    target.replaceChildren();
+    if (!movements.length) {
+      const row = makeElement("tr");
+      const cell = makeElement("td", "", "No stock movements recorded.");
+      cell.colSpan = 5;
+      row.append(cell);
+      target.append(row);
       return;
     }
-    let result = value;
-    if (adjustmentType.value === "Increase") result = product.stock + value;
-    if (adjustmentType.value === "Decrease") result = product.stock - value;
-    preview.textContent = `${result.toLocaleString("en-US")} units`;
-    previewWrap.classList.toggle("invalid", result < 0 || (adjustmentType.value !== "Set stock" && value === 0));
+    movements.forEach((movement) => {
+      const row = makeElement("tr");
+      const date = makeElement("td", "", formatDateTime(movement.createdAt));
+      const product = makeElement("td");
+      product.append(
+        makeElement("strong", "movement-product-name", movement.productName),
+        makeElement("small", "movement-product-sku", movement.sku)
+      );
+      const type = makeElement("td");
+      type.append(makeElement(
+        "span",
+        `movement-type ${movement.type.toLowerCase()}`,
+        movement.type
+      ));
+      const change = movement.quantityChange > 0
+        ? `+${movement.quantityChange}`
+        : String(movement.quantityChange);
+      const changeCell = makeElement("td", "movement-change", change);
+      const description = [movement.reason, movement.reference, movement.note]
+        .filter(Boolean).join(" · ");
+      const reason = makeElement("td", "movement-note", description);
+      row.append(date, product, type, changeCell, reason);
+      target.append(row);
+    });
   };
 
-  const resetAdjustmentForm = () => {
+  const openAdjustment = (item, opener) => {
+    currentItem = item;
+    modalOpener = opener || document.activeElement;
     adjustmentForm.reset();
     adjustmentFeedback.textContent = "";
-    document.getElementById("adjustmentQuantity").setCustomValidity("");
-    document.querySelector(".stock-preview").classList.remove("invalid");
+    document.getElementById("adjustmentProductSummary").replaceChildren(
+      makeElement("strong", "", item.productName),
+      makeElement("span", "", `${item.sku} · ${item.stock} units in stock`)
+    );
+    document.getElementById("adjustmentThreshold").value = item.lowStockThreshold;
+    document.getElementById("adjustmentThreshold").dataset.initial =
+      String(item.lowStockThreshold);
+    document.getElementById("adjustmentQuantity").value = "";
     document.getElementById("newStockPreview").textContent = "Enter a quantity to preview";
+    adjustmentModal.hidden = false;
+    body.classList.add("modal-open");
+    if (window.lucide) window.lucide.createIcons({ nodes: [adjustmentModal] });
+    adjustmentQuantity.focus();
   };
 
-  const closeAdjustmentModal = () => {
+  const closeAdjustment = () => {
     adjustmentModal.hidden = true;
     body.classList.remove("modal-open");
-    resetAdjustmentForm();
-    currentProductId = null;
+    currentItem = null;
     if (modalOpener) modalOpener.focus();
   };
 
-  const openAdjustmentModal = (product, opener) => {
-    resetAdjustmentForm();
-    currentProductId = product.id;
+  const openHistory = async (item, opener) => {
+    currentItem = item;
     modalOpener = opener || document.activeElement;
-    document.getElementById("adjustmentTitle").textContent = `Adjust stock · ${product.name}`;
-    document.getElementById("adjustmentSubtitle").textContent = `${product.sku} · Current stock: ${product.stock} units`;
-    const summary = document.getElementById("adjustmentProductSummary");
-    summary.replaceChildren();
-    const image = makeElement("img");
-    image.src = product.image;
-    image.alt = "";
-    const details = makeElement("span");
-    details.append(makeElement("strong", "", product.name), makeElement("small", "", `${product.category} · ${product.sku}`));
-    summary.append(image, details);
-    adjustmentModal.hidden = false;
-    body.classList.add("modal-open");
-    updateAdjustmentFields();
-    if (window.lucide) window.lucide.createIcons({ nodes: [adjustmentModal] });
-    adjustmentType.focus();
-  };
-
-  const updateAdjustmentFields = () => {
-    const isSet = adjustmentType.value === "Set stock";
-    document.getElementById("adjustmentQuantityLabel").innerHTML = `${isSet ? "New stock level" : `Quantity to ${adjustmentType.value === "Increase" ? "add" : "remove"}`} <span class="required-mark">*</span>`;
-    document.getElementById("adjustmentQuantityHint").textContent = isSet
-      ? "Enter the total counted quantity; zero is allowed."
-      : "Enter a whole number greater than zero.";
-    adjustmentQuantity.min = isSet ? "0" : "1";
-    adjustmentQuantity.placeholder = isSet ? "Enter total units" : "Enter units";
-    updateAdjustmentPreview();
-  };
-
-  const openHistoryModal = (product, opener) => {
-    modalOpener = opener || document.activeElement;
-    document.getElementById("productHistoryTitle").textContent = `Movement history · ${product.name}`;
-    document.getElementById("productHistorySubtitle").textContent = `${product.sku} · Current stock: ${product.stock} units`;
+    document.getElementById("productHistoryTitle").textContent = "Movement history";
+    document.getElementById("productHistorySubtitle").textContent =
+      `${item.productName} · ${item.sku}`;
     const content = document.getElementById("productHistoryContent");
-    content.replaceChildren();
-    const records = getProductMovements(product.id);
-    if (!records.length) {
-      content.append(makeElement("div", "movement-empty", "No movements have been recorded for this sample product."));
-    } else {
-      const table = makeElement("table", "history-table");
-      const head = document.createElement("thead");
-      const headerRow = document.createElement("tr");
-      ["DATE", "MOVEMENT", "CHANGE", "REASON / NOTE"].forEach((label) => headerRow.append(makeElement("th", "", label)));
-      head.append(headerRow);
-      const rows = document.createElement("tbody");
-      renderMovementRows(records, rows, false);
-      table.append(head, rows);
-      content.append(table);
-    }
+    content.replaceChildren(makeElement("p", "field-hint", "Loading movement history…"));
     historyModal.hidden = false;
     body.classList.add("modal-open");
     if (window.lucide) window.lucide.createIcons({ nodes: [historyModal] });
-    historyModal.querySelector("[data-close-history]").focus();
+    try {
+      const query = new URLSearchParams({
+        itemType: item.itemType,
+        itemId: String(item.itemId),
+        page: "1",
+        limit: "100"
+      });
+      const result = await apiJson(`admin/inventory/movements?${query}`);
+      const table = makeElement("div", "history-table-scroll");
+      const historyTable = makeElement("table", "movement-table");
+      const head = makeElement("thead");
+      const header = makeElement("tr");
+      ["DATE", "MOVEMENT", "CHANGE", "BEFORE → AFTER", "REASON / NOTE", "ADMIN"]
+        .forEach((label) => header.append(makeElement("th", "", label)));
+      head.append(header);
+      const historyBody = makeElement("tbody");
+      if (!result.movements?.length) {
+        const row = makeElement("tr");
+        const cell = makeElement("td", "", "No stock movements recorded for this item.");
+        cell.colSpan = 6;
+        row.append(cell);
+        historyBody.append(row);
+      } else {
+        result.movements.forEach((movement) => {
+          const row = makeElement("tr");
+          row.append(
+            makeElement("td", "", formatDateTime(movement.createdAt)),
+            makeElement("td", "", movement.type),
+            makeElement("td", "movement-change", movement.quantityChange > 0
+              ? `+${movement.quantityChange}`
+              : String(movement.quantityChange)),
+            makeElement("td", "", `${movement.beforeStock} → ${movement.afterStock}`),
+            makeElement("td", "movement-note", [
+              movement.reason,
+              movement.reference,
+              movement.note
+            ].filter(Boolean).join(" · ")),
+            makeElement("td", "", movement.actorName)
+          );
+          historyBody.append(row);
+        });
+      }
+      historyTable.append(head, historyBody);
+      table.append(historyTable);
+      content.replaceChildren(table);
+    } catch (error) {
+      content.replaceChildren(makeElement(
+        "p",
+        "form-feedback",
+        error.message || "Movement history could not be loaded."
+      ));
+    }
   };
 
-  const closeHistoryModal = () => {
+  const closeHistory = () => {
     historyModal.hidden = true;
     body.classList.remove("modal-open");
+    currentItem = null;
     if (modalOpener) modalOpener.focus();
   };
 
-  sidebarToggle.addEventListener("click", () => {
-    if (window.matchMedia("(max-width: 600px)").matches) {
-      closeMobileMenu();
+  const makeIdempotencyKey = () => {
+    const bytes = window.crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  };
+
+  const previewStock = () => {
+    if (!currentItem || adjustmentQuantity.value === "") {
+      document.getElementById("newStockPreview").textContent = "Enter a quantity to preview";
       return;
     }
-    const collapsed = body.classList.toggle("sidebar-collapsed");
-    sidebarToggle.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
-    sidebarToggle.title = collapsed ? "Expand sidebar" : "Collapse sidebar";
-  });
+    const quantity = Number(adjustmentQuantity.value);
+    let next = quantity;
+    if (adjustmentType.value === "IN") next = currentItem.stock + quantity;
+    if (adjustmentType.value === "OUT") next = currentItem.stock - quantity;
+    const preview = document.getElementById("newStockPreview");
+    if (!Number.isInteger(quantity) || quantity < 0 || next < 0 || next > 2147483647) {
+      preview.textContent = "This adjustment is not valid";
+      return;
+    }
+    preview.textContent = `${next.toLocaleString("en-BD")} units`;
+  };
+
+  const renderNav = () => {
+    if (window.lucide) window.lucide.createIcons();
+  };
+
   mobileMenuToggle.addEventListener("click", () => {
-    const open = body.classList.toggle("mobile-menu-open");
+    const open = !body.classList.contains("mobile-menu-open");
+    body.classList.toggle("mobile-menu-open", open);
     mobileMenuToggle.setAttribute("aria-expanded", String(open));
     mobileMenuToggle.setAttribute("aria-label", open ? "Close navigation menu" : "Open navigation menu");
   });
   mobileScrim.addEventListener("click", closeMobileMenu);
-
-  notificationToggle.addEventListener("click", (event) => {
-    event.stopPropagation();
+  sidebarToggle.addEventListener("click", () => body.classList.toggle("sidebar-collapsed"));
+  notificationToggle.addEventListener("click", () => {
     const open = notificationMenu.hidden;
     closePopovers(notificationMenu);
     setPopover(notificationToggle, notificationMenu, open);
   });
-  profileToggle.addEventListener("click", (event) => {
-    event.stopPropagation();
+  profileToggle.addEventListener("click", () => {
     const open = profileMenu.hidden;
     closePopovers(profileMenu);
     setPopover(profileToggle, profileMenu, open);
@@ -430,148 +453,131 @@
   document.addEventListener("click", (event) => {
     if (!event.target.closest(".popover-wrap")) closePopovers();
   });
-  document.addEventListener("keydown", (event) => {
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-      event.preventDefault();
-      inventorySearch.focus();
-    }
-    if (event.key === "Escape") {
-      closePopovers();
-      closeMobileMenu();
-      if (!adjustmentModal.hidden) closeAdjustmentModal();
-      if (!historyModal.hidden) closeHistoryModal();
-      if (window.matchMedia("(max-width: 600px)").matches && !inventorySearch.value.trim()) searchWrap.classList.remove("search-expanded");
-    }
-  });
-  document.querySelectorAll(".placeholder-link").forEach((link) => {
-    link.addEventListener("click", (event) => {
-      event.preventDefault();
-      showToast(`${link.dataset.module} is a visual placeholder in Phase 1.`);
-      closeMobileMenu();
-    });
-  });
   document.querySelectorAll("[data-toast]").forEach((button) => {
     button.addEventListener("click", () => {
       showToast(button.dataset.toast);
       closePopovers();
     });
   });
-
+  document.querySelectorAll("[data-close-adjustment]").forEach((button) => {
+    button.addEventListener("click", closeAdjustment);
+  });
+  document.querySelectorAll("[data-close-history]").forEach((button) => {
+    button.addEventListener("click", closeHistory);
+  });
+  adjustmentModal.addEventListener("click", (event) => {
+    if (event.target === adjustmentModal) closeAdjustment();
+  });
+  historyModal.addEventListener("click", (event) => {
+    if (event.target === historyModal) closeHistory();
+  });
+  inventoryTableBody.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-action]");
+    if (!button) return;
+    const row = button.closest("[data-item-type]");
+    const item = items.find((entry) =>
+      entry.itemType === row?.dataset.itemType
+      && String(entry.itemId) === row?.dataset.itemId
+    );
+    if (!item) return;
+    if (button.dataset.action === "adjust") openAdjustment(item, button);
+    if (button.dataset.action === "history") openHistory(item, button);
+  });
   inventorySearch.addEventListener("input", () => {
     currentPage = 1;
-    render();
+    window.clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(loadInventory, 250);
   });
-  searchWrap.addEventListener("click", (event) => {
-    if (window.matchMedia("(max-width: 600px)").matches && !searchWrap.classList.contains("search-expanded")) {
+  [categoryFilter, statusFilter, inventorySort].forEach((filter) => {
+    filter.addEventListener("change", () => {
+      currentPage = 1;
+      loadInventory();
+    });
+  });
+  adjustmentType.addEventListener("change", () => {
+    const adjustment = adjustmentType.value === "ADJUSTMENT";
+    document.getElementById("adjustmentQuantityLabel").textContent = adjustment
+      ? "New stock level"
+      : adjustmentType.value === "OUT" ? "Quantity to remove" : "Quantity to add";
+    document.getElementById("adjustmentQuantityHint").textContent = adjustment
+      ? "Enter the target stock level, including zero."
+      : "Enter a whole number greater than zero.";
+    adjustmentQuantity.min = adjustment ? "0" : "1";
+    previewStock();
+  });
+  adjustmentQuantity.addEventListener("input", previewStock);
+  adjustmentForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!currentItem || !adjustmentForm.reportValidity()) return;
+    adjustmentFeedback.textContent = "";
+    const thresholdField = document.getElementById("adjustmentThreshold");
+    const payload = {
+      itemType: currentItem.itemType,
+      itemId: currentItem.itemId,
+      type: adjustmentType.value,
+      quantity: Number(adjustmentQuantity.value),
+      reason: document.getElementById("adjustmentReason").value,
+      reference: document.getElementById("adjustmentReference").value.trim(),
+      note: document.getElementById("adjustmentNote").value.trim()
+    };
+    if (thresholdField.value !== ""
+      && Number(thresholdField.value) !== Number(thresholdField.dataset.initial)) {
+      payload.lowStockThreshold = Number(thresholdField.value);
+    }
+    const submit = adjustmentForm.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    try {
+      const data = await apiJson("admin/inventory/adjustments", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": makeIdempotencyKey()
+        },
+        body: JSON.stringify(payload)
+      });
+      closeAdjustment();
+      currentPage = 1;
+      await Promise.all([loadInventory(), loadRecentMovements()]);
+      showToast(data.replayed ? "This adjustment was already recorded." : "Inventory adjustment saved.");
+    } catch (error) {
+      adjustmentFeedback.textContent = error.message || "The inventory adjustment could not be saved.";
+    } finally {
+      submit.disabled = false;
+    }
+  });
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      if (!adjustmentModal.hidden) closeAdjustment();
+      else if (!historyModal.hidden) closeHistory();
+      else closePopovers();
+    }
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
       event.preventDefault();
-      searchWrap.classList.add("search-expanded");
       inventorySearch.focus();
     }
   });
-  inventorySearch.addEventListener("blur", () => {
-    if (!inventorySearch.value.trim()) searchWrap.classList.remove("search-expanded");
-  });
-  [categoryFilter, statusFilter, inventorySort].forEach((control) => {
-    control.addEventListener("change", () => {
-      currentPage = 1;
-      render();
-    });
-  });
-
-  inventoryTableBody.addEventListener("click", (event) => {
-    const actionButton = event.target.closest("[data-action]");
-    if (!actionButton) return;
-    if (actionButton.dataset.action === "clear-filters") {
-      inventorySearch.value = "";
-      categoryFilter.value = "";
-      statusFilter.value = "";
-      inventorySort.value = "name-asc";
-      currentPage = 1;
-      render();
-      return;
-    }
-    const row = actionButton.closest("[data-product-id]");
-    const product = getProduct(row?.dataset.productId);
-    if (!product) return;
-    if (actionButton.dataset.action === "adjust") openAdjustmentModal(product, actionButton);
-    if (actionButton.dataset.action === "history") openHistoryModal(product, actionButton);
-  });
-
-  adjustmentType.addEventListener("change", updateAdjustmentFields);
-  adjustmentQuantity.addEventListener("input", () => {
-    adjustmentFeedback.textContent = "";
-    updateAdjustmentPreview();
-  });
-  adjustmentForm.addEventListener("input", () => {
-    adjustmentFeedback.textContent = "";
-  });
-  adjustmentForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const product = getProduct(currentProductId);
-    const quantity = adjustmentQuantity.value === "" ? NaN : Number(adjustmentQuantity.value);
-    adjustmentFeedback.textContent = "";
-    if (!product) {
-      adjustmentFeedback.textContent = "This sample product is no longer available.";
-      return;
-    }
-    if (!adjustmentForm.reportValidity()) {
-      adjustmentFeedback.textContent = "Complete the required fields with a whole-number quantity.";
-      return;
-    }
-    if (!Number.isInteger(quantity) || quantity < 0) {
-      adjustmentFeedback.textContent = "Enter a whole number for the stock quantity.";
-      return;
-    }
-    if (adjustmentType.value !== "Set stock" && quantity < 1) {
-      adjustmentFeedback.textContent = "Increase and decrease adjustments must be at least one unit.";
-      return;
-    }
-    const before = product.stock;
-    let after = quantity;
-    if (adjustmentType.value === "Increase") after = before + quantity;
-    if (adjustmentType.value === "Decrease") after = before - quantity;
-    if (after < 0) {
-      adjustmentFeedback.textContent = `Cannot remove ${quantity} units; only ${before} are currently in stock.`;
-      return;
-    }
-    if (after === before) {
-      adjustmentFeedback.textContent = "The adjustment would not change the current stock level.";
-      return;
-    }
-    product.stock = after;
-    movements.unshift({
-      id: `local-${Date.now()}`,
-      productId: product.id,
-      type: adjustmentType.value,
-      before,
-      after,
-      reason: document.getElementById("adjustmentReason").value,
-      note: document.getElementById("adjustmentNote").value.trim(),
-      date: new Date().toISOString()
-    });
-    currentPage = 1;
-    render();
-    closeAdjustmentModal();
-    showToast(`${product.name} stock updated to ${after} units.`);
-  });
-
-  document.querySelectorAll("[data-close-adjustment]").forEach((button) => button.addEventListener("click", closeAdjustmentModal));
-  document.querySelectorAll("[data-close-history]").forEach((button) => button.addEventListener("click", closeHistoryModal));
-  adjustmentModal.addEventListener("click", (event) => {
-    if (event.target === adjustmentModal) closeAdjustmentModal();
-  });
-  historyModal.addEventListener("click", (event) => {
-    if (event.target === historyModal) closeHistoryModal();
-  });
-
   window.addEventListener("resize", () => {
     if (window.innerWidth > 600) closeMobileMenu();
   });
-  if (sidebar) {
-    sidebar.addEventListener("click", (event) => {
-      if (event.target.closest(".nav-link.active")) closeMobileMenu();
-    });
-  }
+  sidebar.addEventListener("click", (event) => {
+    if (event.target.closest(".nav-link.active")) closeMobileMenu();
+  });
 
-  render();
+  const initialize = async () => {
+    try {
+      await loadCategories();
+      await Promise.all([
+        loadInventory(),
+        loadRecentMovements().catch((error) => {
+          showToast(error.message || "Movement history could not be loaded.");
+        })
+      ]);
+    } catch (error) {
+      showToast(error.message || "Inventory could not be initialized.");
+      setLoadingRow(error.message || "Inventory could not be loaded.");
+    }
+  };
+
+  renderNav();
+  initialize();
 })();

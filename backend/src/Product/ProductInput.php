@@ -5,11 +5,10 @@ namespace Kidonest\Product;
 
 use InvalidArgumentException;
 use JsonException;
+use PDO;
 
 final class ProductInput
 {
-    private const CATEGORIES = ['boys', 'girls', 'baby', 'new-in'];
-
     public static function readRequest(): array
     {
         $contentType = strtolower(trim(explode(
@@ -55,7 +54,11 @@ final class ProductInput
         );
     }
 
-    public static function validate(array $payload, ?array $existing = null): array
+    public static function validate(
+        array $payload,
+        ?array $existing = null,
+        ?PDO $connection = null
+    ): array
     {
         $allowed = [
             'name',
@@ -81,7 +84,7 @@ final class ProductInput
             'category' => $existing['categorySlug'],
             'regularPrice' => $existing['regularPrice'],
             'salePrice' => $existing['salePrice'],
-            'stock' => (int) $existing['stock'],
+            'stock' => (int) ($existing['baseStock'] ?? $existing['stock']),
             'status' => $existing['status'],
             'shortDescription' => $existing['shortDescription'],
             'description' => $existing['description'],
@@ -96,8 +99,22 @@ final class ProductInput
         }
 
         $category = $values['category'] ?? null;
-        if (!is_string($category) || !in_array($category, self::CATEGORIES, true)) {
+        if (!is_string($category)
+            || preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $category) !== 1
+            || strlen($category) > 70
+        ) {
             throw new InvalidArgumentException('Choose a supported product category.');
+        }
+        if ($connection !== null
+            && ($existing === null || $category !== ($existing['categorySlug'] ?? null))
+        ) {
+            $categoryStatement = $connection->prepare(
+                'SELECT `status` FROM `categories` WHERE `slug` = :slug LIMIT 1'
+            );
+            $categoryStatement->execute(['slug' => $category]);
+            if ($categoryStatement->fetchColumn() !== 'active') {
+                throw new InvalidArgumentException('Choose an active product category.');
+            }
         }
 
         $regularPrice = self::price($values['regularPrice'] ?? null, 'Regular price');

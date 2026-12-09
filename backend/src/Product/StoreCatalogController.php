@@ -29,7 +29,9 @@ final class StoreCatalogController
             return;
         }
 
-        JsonResponse::success(['product' => $this->toStorefront($product)]);
+        JsonResponse::success([
+            'product' => $repository->toStorefront($product),
+        ]);
     }
 
     public function image(string $publicId): void
@@ -69,7 +71,9 @@ final class StoreCatalogController
         if (!is_string($search)
             || strlen($search) > 100
             || !is_string($category)
-            || ($category !== '' && !in_array($category, ['boys', 'girls', 'baby', 'new-in'], true))
+            || ($category !== ''
+                && (strlen($category) > 70
+                    || preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $category) !== 1))
         ) {
             JsonResponse::error('invalid_query', 'The catalog query is invalid.', 400);
             return null;
@@ -108,23 +112,4 @@ final class StoreCatalogController
         return $parsed;
     }
 
-    private function toStorefront(array $product): array
-    {
-        return [
-            'id' => $product['id'],
-            'name' => $product['name'],
-            'slug' => $product['slug'],
-            'price' => $product['regularPrice'],
-            'salePrice' => $product['salePrice'],
-            'shortDescription' => $product['shortDescription'],
-            'description' => $product['description'],
-            'categories' => [[
-                'slug' => $product['categorySlug'],
-                'name' => $product['category'],
-            ]],
-            'images' => $product['images'],
-            'featured' => $product['featured'],
-            'variants' => [],
-        ];
-    }
 }
